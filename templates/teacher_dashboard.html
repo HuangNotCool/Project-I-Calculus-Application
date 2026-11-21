@@ -3869,6 +3869,9 @@ $ I = @a@ \\sin\\left(\\frac{\\pi}{2}\\right) - @a@ \\sin(0) = @a@(1) - @a@(0) =
             if (status.available) {
                 if (pendingPdfExportUrl) {
                     await saveFileToExportFolder(pendingPdfExportUrl);
+                    if (pendingPdfDownloadUrl) {
+                        await downloadFileFromUrl(pendingPdfDownloadUrl, 'De_Thi_Giai_Tich.pdf');
+                    }
                 } else {
                     await downloadFileFromUrl(pendingPdfDownloadUrl, 'De_Thi_Giai_Tich.pdf');
                 }
@@ -3895,6 +3898,9 @@ $ I = @a@ \\sin\\left(\\frac{\\pi}{2}\\right) - @a@ \\sin(0) = @a@(1) - @a@(0) =
                 bootstrap.Modal.getInstance(document.getElementById('miktexRequiredModal'))?.hide();
                 if (pendingPdfExportUrl) {
                     await saveFileToExportFolder(pendingPdfExportUrl);
+                    if (pendingPdfDownloadUrl) {
+                        await downloadFileFromUrl(pendingPdfDownloadUrl, 'De_Thi_Giai_Tich.pdf');
+                    }
                 } else if (pendingPdfDownloadUrl) {
                     await downloadFileFromUrl(pendingPdfDownloadUrl, 'De_Thi_Giai_Tich.pdf');
                 }
@@ -3924,6 +3930,12 @@ $ I = @a@ \\sin\\left(\\frac{\\pi}{2}\\right) - @a@ \\sin(0) = @a@(1) - @a@(0) =
             event.preventDefault();
             if (fileLink.dataset.saveUrl) {
                 saveFileToExportFolder(fileLink.dataset.saveUrl)
+                    .then(() => {
+                        if (fileLink.href) {
+                            downloadFileFromUrl(fileLink.href, fileLink.dataset.downloadFallback || 'De_Thi_Giai_Tich.tex')
+                                .catch(() => {});
+                        }
+                    })
                     .catch((error) => showExamToast(error.message || 'Không lưu được file.', 'danger'));
             } else {
                 downloadFileFromUrl(fileLink.href, fileLink.dataset.downloadFallback || 'download')

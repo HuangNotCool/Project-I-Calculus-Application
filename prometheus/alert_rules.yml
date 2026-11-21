@@ -1,0 +1,29 @@
+groups:
+  - name: giaitich_alerts
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cảnh báo: Dịch vụ {{ $labels.instance }} ngừng hoạt động"
+          description: "Container máy chủ không phản hồi trong hơn 30 giây."
+
+      - alert: HighLatexCompileTime
+        expr: giaitich_pdf_compilation_seconds_sum / (giaitich_pdf_compilations_total{status="success"} + 1) > 4
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cảnh báo: Thời gian biên dịch đề thi LaTeX PDF vượt ngưỡng 4s"
+          description: "Tiến trình pdflatex mất hơn 4 giây để biên dịch đề thi, có dấu hiệu nghẽn tài nguyên CPU."
+
+      - alert: HighHttpErrorRate
+        expr: rate(flask_http_request_duration_seconds_count{status=~"5.."}[1m]) > 0.05
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cảnh báo: Phát hiện lỗi nội bộ máy chủ HTTP 5xx"
+          description: "Hệ thống web đang phát sinh mã lỗi 500, cần kiểm tra nhật ký lỗi ngay lập tức."

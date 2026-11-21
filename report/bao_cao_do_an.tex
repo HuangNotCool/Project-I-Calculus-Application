@@ -1,0 +1,986 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% ===================== NGON NGU VA FONT =====================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+
+% ===================== DAN TRANG =====================
+\usepackage[left=2.5cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.2}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{5pt}
+\sloppy
+
+% ===================== GOI SU DUNG =====================
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta,positioning,shapes.geometric}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage{listings}
+
+% ===================== DINH DANG =====================
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsection}.\arabic{subsubsection}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{2.8em}}
+\makeatother
+\setlist[itemize]{leftmargin=1.3cm}
+\setlist[enumerate]{leftmargin=1.3cm}
+
+\definecolor{codegray}{gray}{0.96}
+\definecolor{codeborder}{gray}{0.75}
+\definecolor{codeblue}{RGB}{25,70,135}
+\definecolor{codegreen}{RGB}{20,115,55}
+\lstdefinestyle{code}{
+    language=Python,
+    backgroundcolor=\color{codegray},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    rulecolor=\color{codeborder},
+    breaklines=true,
+    tabsize=4,
+    showstringspaces=false,
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=6pt,
+    xleftmargin=0.7cm,
+    xrightmargin=0.2cm
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\projectname}{Giải Tích HUST}
+\graphicspath{{report_images/}{images/}{./}}
+
+\newcommand{\placeholder}[1]{%
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.5cm][c]{0.90\textwidth}{%
+    \centering
+    \textbf{Vị trí chèn hình minh hoạ}\\[0.3cm]
+    #1}}
+\end{figure}
+}
+
+\begin{document}
+\pagenumbering{gobble}
+
+% ===================== TRANG BIA =====================
+\begin{titlepage}
+    \begin{tikzpicture}[remember picture,overlay]
+        \draw[line width=1pt]
+        ($(current page.north west)+(2cm,-1.5cm)$)
+        rectangle
+        ($(current page.south east)+(-1.5cm,1.5cm)$);
+        \draw[line width=2pt]
+        ($(current page.north west)+(2.1cm,-1.6cm)$)
+        rectangle
+        ($(current page.south east)+(-1.6cm,1.6cm)$);
+    \end{tikzpicture}
+
+    \begin{center}
+        \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+        \textbf{\large KHOA TOÁN TIN}\\
+        \vspace{0.8cm}
+
+        \IfFileExists{hust_logo.png}
+        {\includegraphics[width=3.3cm]{hust_logo.png}}
+        {\fbox{\parbox[c][3.3cm][c]{3.3cm}{\centering HUST\\LOGO}}}\\
+
+        \vspace{1.1cm}
+        \textbf{\huge BÁO CÁO ĐỒ ÁN I}\\
+        \vspace{0.4cm}
+        \textbf{\Large Đề tài: Xây dựng ứng dụng ôn tập và sinh đề Giải tích}\\
+        \vspace{0.8cm}
+        \textbf{\Large HỆ THỐNG ÔN TẬP GIẢI TÍCH BÁCH KHOA}\\[0.2cm]
+        \textbf{\large Sinh đề ngẫu nhiên, sinh đề tuỳ chỉnh và quản lý lớp học}
+    \end{center}
+
+    \vspace{1.5cm}
+    \begin{flushleft}
+        \Large
+        \hspace{1cm}\textbf{Họ và tên:} Nguyễn Ngọc Hoàng\\[0.25cm]
+        \hspace{1cm}\textbf{MSSV:} 20237335\\[0.25cm]
+        \hspace{1cm}\textbf{Chuyên ngành:} Toán Tin K68\\[0.25cm]
+        \hspace{1cm}\textbf{Học phần:} Đồ án I\\[0.25cm]
+        \hspace{1cm}\textbf{Tên ứng dụng:} \projectname{}
+    \end{flushleft}
+
+    \begin{center}
+        \vfill
+        \large\textbf{Giảng viên hướng dẫn:} \dotfill\\
+        \vspace{0.6cm}
+        \large Hà Nội, 2026
+    \end{center}
+\end{titlepage}
+
+\clearpage
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% =====================================================
+\section{Mở đầu}
+
+\subsection{Lý do chọn đề tài}
+
+Trong quá trình học các học phần Toán đại cương, đặc biệt là Giải tích, sinh viên thường cần luyện tập nhiều dạng bài có cấu trúc tương tự nhau nhưng khác dữ liệu tính toán. Nếu giáo viên phải tự soạn thủ công từng mã đề, từng đáp án và từng file xuất bản, khối lượng công việc sẽ tăng nhanh khi số lượng lớp, số lượng bài tập hoặc số lượng mã đề tăng lên.
+
+Bên cạnh đó, nhiều hệ thống học tập trực tuyến hiện nay tập trung vào việc giao bài và lưu kết quả, trong khi phần sinh đề theo template toán học, sinh nhiều mã đề bằng seed, kiểm tra nhanh lỗi đề và xuất ra định dạng \LaTeX/PDF vẫn chưa thật sự thuận tiện cho quy mô một đồ án nhỏ hoặc một lớp học nội bộ. Vì vậy, đề tài lựa chọn hướng xây dựng một ứng dụng cục bộ hỗ trợ giáo viên tạo đề, quản lý ngân hàng đề, giao bài cho sinh viên và theo dõi kết quả làm bài.
+
+\projectname{} được xây dựng theo hướng ứng dụng web chạy cục bộ và có thể đóng gói thành ứng dụng desktop trên Windows. Hệ thống hướng tới nhu cầu sử dụng trong phạm vi đồ án và lớp học nhỏ, ưu tiên tính dễ triển khai, có thể chạy không cần Internet, đồng thời vẫn hỗ trợ các thao tác quan trọng như sinh đề, xuất file và quản lý lớp học.
+
+\subsection{Mục tiêu đề tài}
+
+Đề tài đặt ra các mục tiêu chính sau:
+
+\begin{itemize}
+    \item Xây dựng hệ thống đăng nhập, đăng ký và phân quyền cho ba nhóm người dùng: quản trị viên, giảng viên và sinh viên.
+    \item Hỗ trợ giảng viên tạo lớp học, quản lý sinh viên, thiết lập chính sách tham gia lớp và giao bài tập.
+    \item Xây dựng chức năng sinh đề ngẫu nhiên theo chủ đề, độ khó, số lượng câu hỏi và seed.
+    \item Xây dựng chức năng sinh đề tuỳ chỉnh từ mã nguồn \LaTeX{} có biến ngẫu nhiên, đáp án tự động và nhiều mã đề.
+    \item Lưu các đề đã chốt vào ngân hàng đề thi để có thể xem lại, chỉnh sửa, xoá, xuất file hoặc giao cho lớp học.
+    \item Hỗ trợ sinh viên vào lớp, làm bài, nộp bài và xem kết quả theo chính sách của giáo viên.
+    \item Hỗ trợ xuất file \texttt{.tex} và \texttt{.pdf}, đồng thời đóng gói ứng dụng thành file chạy trên Windows.
+\end{itemize}
+
+\subsection{Đối tượng và phạm vi nghiên cứu}
+
+Đối tượng sử dụng của hệ thống gồm:
+
+\begin{itemize}
+    \item \textbf{Quản trị viên}: quản lý đăng ký giảng viên, sao lưu dữ liệu và kiểm tra trạng thái hệ thống.
+    \item \textbf{Giảng viên}: tạo lớp, sinh đề, lưu đề vào ngân hàng, giao đề, xem kết quả và quản lý sinh viên.
+    \item \textbf{Sinh viên}: đăng ký tài khoản, tham gia lớp, làm bài được giao, theo dõi lịch học, thông báo và thành tựu.
+\end{itemize}
+
+Phạm vi của đồ án là xây dựng một ứng dụng chạy cục bộ trên máy cá nhân, dùng SQLite làm cơ sở dữ liệu và đóng gói thành ứng dụng desktop. Hệ thống chưa hướng tới mô hình nhiều máy truy cập đồng thời qua Internet 24/7. Nếu triển khai thực tế cho nhiều lớp và nhiều người dùng truy cập liên tục, hệ thống cần được phát triển thêm theo hướng server tập trung.
+
+\subsection{Phương pháp thực hiện}
+
+Đề tài được thực hiện theo các bước:
+
+\begin{enumerate}
+    \item Khảo sát nhu cầu sinh đề và quản lý bài tập trong phạm vi học phần Giải tích.
+    \item Phân tích tác nhân, yêu cầu chức năng và yêu cầu phi chức năng.
+    \item Thiết kế kiến trúc ứng dụng, cơ sở dữ liệu và các luồng nghiệp vụ chính.
+    \item Cài đặt ứng dụng bằng Flask, SQLAlchemy, SQLite và giao diện HTML/CSS/JavaScript.
+    \item Cài đặt bộ sinh đề ngẫu nhiên và bộ xử lý template sinh đề tuỳ chỉnh.
+    \item Kiểm thử bằng test tự động và kiểm thử thủ công các luồng chính.
+    \item Đóng gói ứng dụng thành bản chạy Windows bằng PyInstaller.
+\end{enumerate}
+
+\subsection{Bố cục báo cáo}
+
+Báo cáo gồm sáu phần:
+
+\begin{itemize}
+    \item Phần I trình bày lý do chọn đề tài, mục tiêu và phạm vi.
+    \item Phần II trình bày cơ sở lý thuyết và các công nghệ nền tảng.
+    \item Phần III phân tích yêu cầu và thiết kế hệ thống.
+    \item Phần IV trình bày quá trình cài đặt và triển khai.
+    \item Phần V trình bày kết quả đạt được và đánh giá hệ thống.
+    \item Phần VI kết luận và nêu hướng phát triển.
+\end{itemize}
+
+\section{Cơ sở lý thuyết}
+
+\subsection{Ứng dụng web cục bộ và ứng dụng desktop}
+
+Ứng dụng web truyền thống thường hoạt động theo mô hình client-server, trong đó trình duyệt gửi yêu cầu tới máy chủ và máy chủ trả về giao diện hoặc dữ liệu. Trong phạm vi đồ án này, ứng dụng được triển khai theo hướng web cục bộ: server Flask chạy ngay trên máy người dùng, còn giao diện được hiển thị qua trình duyệt hoặc cửa sổ desktop nhúng.
+
+Hướng tiếp cận này có một số ưu điểm:
+
+\begin{itemize}
+    \item Dễ phát triển giao diện bằng HTML, CSS và JavaScript.
+    \item Có thể tận dụng các thư viện web như Bootstrap, MathJax, Font Awesome và CodeMirror.
+    \item Có thể đóng gói thành ứng dụng desktop bằng PyInstaller và pywebview.
+    \item Phù hợp với đồ án nhỏ vì không cần triển khai server riêng.
+\end{itemize}
+
+Tuy nhiên, vì dữ liệu được lưu cục bộ nên mô hình này chưa phù hợp nếu yêu cầu nhiều người dùng ở nhiều máy truy cập đồng thời vào cùng một bộ dữ liệu. Khi đó, cần chuyển sang mô hình server tập trung với cơ sở dữ liệu đặt trên máy chủ.
+
+\subsection{Flask và kiến trúc ứng dụng}
+
+Flask là một micro-framework của Python dùng để xây dựng ứng dụng web. Flask cung cấp các thành phần cơ bản như định tuyến URL, xử lý request/response, render template và quản lý session. Với các ứng dụng vừa và nhỏ, Flask có ưu điểm là nhẹ, dễ học và dễ mở rộng bằng các thư viện bổ sung.
+
+Trong hệ thống \projectname{}, Flask đảm nhiệm các vai trò:
+
+\begin{itemize}
+    \item Định nghĩa các route cho trang giao diện và API.
+    \item Quản lý đăng nhập, đăng xuất và session người dùng thông qua Flask-Login.
+    \item Render giao diện từ các file template HTML.
+    \item Xử lý các yêu cầu sinh đề, lưu ngân hàng đề, giao bài và nộp bài.
+    \item Cung cấp API JSON cho các thao tác động trên giao diện.
+\end{itemize}
+
+\subsection{SQLite và SQLAlchemy}
+
+SQLite là hệ quản trị cơ sở dữ liệu nhúng, lưu dữ liệu trong một file duy nhất. Ưu điểm của SQLite là không cần cài đặt server cơ sở dữ liệu riêng, phù hợp với ứng dụng cục bộ và bản đóng gói desktop.
+
+SQLAlchemy là thư viện ORM cho Python. ORM cho phép ánh xạ các bảng trong cơ sở dữ liệu thành các lớp Python, giúp thao tác dữ liệu thuận tiện hơn so với viết trực tiếp câu lệnh SQL. Trong hệ thống, các thực thể như người dùng, lớp học, đề thi, bài giao, lượt làm bài và thông báo đều được mô hình hoá bằng SQLAlchemy.
+
+\subsection{\LaTeX{} trong sinh đề thi}
+
+\LaTeX{} là hệ thống soạn thảo văn bản mạnh trong biểu diễn công thức toán học. Với các đề thi Giải tích, \LaTeX{} đặc biệt phù hợp vì:
+
+\begin{itemize}
+    \item Hỗ trợ công thức toán học rõ ràng, chính xác.
+    \item Có thể định dạng đề thi, đáp án và lời giải theo cấu trúc chuyên nghiệp.
+    \item Dễ sinh tự động từ template văn bản.
+    \item Có thể biên dịch sang PDF thông qua \texttt{pdflatex}.
+\end{itemize}
+
+Trong đồ án, hệ thống sử dụng class \texttt{fami-exam.cls} để định dạng đề thi. Các đề được sinh ra dưới dạng mã nguồn \LaTeX{}, sau đó có thể lưu thành file \texttt{.tex} hoặc biên dịch thành file \texttt{.pdf} nếu máy người dùng đã cài MiKTeX hoặc một bản \texttt{pdflatex} tương thích.
+
+\subsection{Sinh ngẫu nhiên có kiểm soát bằng seed}
+
+Seed là giá trị khởi tạo cho bộ sinh số giả ngẫu nhiên. Khi sử dụng cùng một seed, hệ thống có thể sinh ra cùng một bộ câu hỏi và đáp án. Điều này giúp:
+
+\begin{itemize}
+    \item Tái tạo lại đề đã sinh khi cần kiểm tra.
+    \item Sinh nhiều mã đề khác nhau nhưng vẫn quản lý được nguồn gốc.
+    \item Hạn chế trùng lặp câu hỏi trong cùng một đề.
+    \item Kiểm thử chức năng sinh đề một cách ổn định.
+\end{itemize}
+
+Trong hệ thống, seed được sử dụng cho cả sinh đề ngẫu nhiên theo ma trận chủ đề và sinh đề tuỳ chỉnh từ template.
+
+\subsection{MathJax và xem trước công thức}
+
+MathJax là thư viện JavaScript dùng để hiển thị công thức toán học trên trình duyệt. Trong ứng dụng, MathJax được dùng để render các công thức trong phần preview đề thi, giúp giảng viên kiểm tra trực quan trước khi lưu đề vào ngân hàng hoặc xuất file.
+
+Toàn bộ MathJax được đóng gói trong thư mục \texttt{static/vendor}, vì vậy việc hiển thị công thức không phụ thuộc vào mạng Internet.
+
+\subsection{Kiểm tra thông minh theo luật}
+
+Hệ thống có chức năng ``Kiểm tra thông minh'' cho các câu hỏi đang xem trước. Trong phạm vi đồ án, chức năng này được cài đặt theo hướng rule-based checker, tức là kiểm tra dựa trên các quy tắc đã xác định thay vì gọi API AI bên ngoài.
+
+Một số nhóm lỗi có thể phát hiện gồm:
+
+\begin{itemize}
+    \item Lỗi cấu trúc \LaTeX{} hoặc môi trường toán học.
+    \item Lỗi đáp án trắc nghiệm trùng hoặc tương đương về mặt biểu thức.
+    \item Thiếu đáp án đúng, thiếu câu hỏi hoặc thiếu lựa chọn.
+    \item Một số lỗi trình bày và lỗi cú pháp thường gặp trong template.
+\end{itemize}
+
+Hướng này có ưu điểm là chạy offline, không mất chi phí API và phù hợp với phạm vi đồ án. Tuy nhiên, khả năng hiểu ngữ nghĩa toán học sâu vẫn còn hạn chế so với hệ thống AI thực sự.
+
+\subsection{Đóng gói ứng dụng với PyInstaller}
+
+PyInstaller là công cụ đóng gói ứng dụng Python thành file thực thi. Trong đồ án, PyInstaller được dùng để tạo bản Windows dạng \texttt{onedir}. Bản đóng gói bao gồm chương trình chính, template, static assets, migrations, class \LaTeX{} và các thư viện cần thiết.
+
+Người dùng cần chuyển cả thư mục \texttt{dist/GiaiTichHUST} khi đưa ứng dụng sang máy khác. Cơ sở dữ liệu và các file cấu hình sinh trong quá trình sử dụng được lưu trong thư mục \texttt{\%LOCALAPPDATA\%/GiaiTichHUST}.
+
+\section{Phân tích và thiết kế hệ thống}
+
+\subsection{Khảo sát bài toán}
+
+Bài toán đặt ra là xây dựng một hệ thống hỗ trợ quá trình ôn tập học phần Giải tích. Hệ thống cần hỗ trợ giáo viên tạo lớp, sinh đề, lưu đề, giao đề cho sinh viên và theo dõi kết quả. Đồng thời, sinh viên cần có nơi tham gia lớp, nhận bài, làm bài và theo dõi tiến độ.
+
+Với trọng tâm là sinh đề, hệ thống cần giải quyết hai nhu cầu khác nhau:
+
+\begin{itemize}
+    \item \textbf{Sinh đề ngẫu nhiên nhanh}: giáo viên chọn chủ đề, độ khó, số lượng câu hỏi và seed, hệ thống tự sinh đề.
+    \item \textbf{Sinh đề tuỳ chỉnh}: giáo viên nhập template \LaTeX{} có biến, hệ thống thay dữ liệu ngẫu nhiên, sinh đáp án và tạo nhiều mã đề.
+\end{itemize}
+
+\subsection{Yêu cầu chức năng}
+
+\begin{longtable}{p{0.22\textwidth}p{0.68\textwidth}}
+\caption{Các yêu cầu chức năng chính của hệ thống}\\
+\toprule
+\textbf{Nhóm chức năng} & \textbf{Mô tả}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nhóm chức năng} & \textbf{Mô tả}\\
+\midrule
+\endhead
+Xác thực & Đăng ký, đăng nhập, đăng xuất, đổi mật khẩu, cập nhật hồ sơ cá nhân.\\
+Phân quyền & Phân biệt quản trị viên, giảng viên và sinh viên; giới hạn quyền truy cập API theo vai trò.\\
+Quản trị & Tạo tài khoản admin mặc định, phê duyệt hoặc từ chối đăng ký giảng viên, sao lưu cơ sở dữ liệu.\\
+Quản lý lớp & Giảng viên tạo lớp, sửa lớp, xoá lớp, quản lý sinh viên, thiết lập lớp mở hoặc lớp cần duyệt.\\
+Tham gia lớp & Sinh viên nhập mã lớp, gửi yêu cầu tham gia hoặc vào lớp trực tiếp tuỳ chính sách.\\
+Sinh đề ngẫu nhiên & Sinh câu hỏi theo chủ đề, độ khó, ma trận số lượng, seed và số mã đề.\\
+Sinh đề tuỳ chỉnh & Nhập template \LaTeX{}, khai báo biến, dùng AutoText/AutoMath và sinh nhiều mã đề.\\
+Ngân hàng đề thi & Lưu đề đã sinh, xem chi tiết, chỉnh sửa thông tin, xoá đề, xuất từng mã hoặc toàn bộ đề.\\
+Giao bài & Giảng viên giao đề từ ngân hàng cho lớp, đặt thời gian mở, hạn nộp, thời lượng và chính sách làm lại.\\
+Làm bài & Sinh viên mở bài, làm trắc nghiệm, tự động lưu, nộp bài và xem kết quả theo chính sách.\\
+Lịch và thông báo & Hiển thị lịch bài tập, nhắc hạn nộp, thông báo khi có bài mới hoặc có sinh viên nộp bài.\\
+Thành tựu & Trao huy hiệu cho sinh viên theo các mốc như tạo tài khoản, vào lớp và hoàn thành bài tập.\\
+Xuất file & Xuất file \texttt{.tex}, xuất \texttt{.pdf}, chọn thư mục xuất và kiểm tra trạng thái MiKTeX.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Yêu cầu phi chức năng}
+
+\begin{itemize}
+    \item \textbf{Dễ sử dụng}: giao diện trực quan, chia khu vực theo vai trò người dùng.
+    \item \textbf{Chạy cục bộ}: có thể hoạt động trên máy cá nhân, không phụ thuộc server ngoài.
+    \item \textbf{Hỗ trợ offline}: các thư viện giao diện và MathJax được đóng gói cục bộ.
+    \item \textbf{Dữ liệu có kiểm soát}: dữ liệu người dùng lưu trong SQLite, có chức năng sao lưu.
+    \item \textbf{Tái lập đề}: dùng seed để tái tạo kết quả sinh đề.
+    \item \textbf{Khả năng đóng gói}: ứng dụng có thể build thành bản chạy Windows.
+    \item \textbf{An toàn truy cập}: API được bảo vệ bằng đăng nhập, phân quyền và kiểm tra sở hữu tài nguyên.
+\end{itemize}
+
+\subsection{Tác nhân hệ thống}
+
+Hệ thống có ba tác nhân chính.
+
+\subsubsection{Quản trị viên}
+
+Quản trị viên là tài khoản quản lý ở mức hệ thống. Trong bản đóng gói, ứng dụng tự tạo một tài khoản admin mặc định. Admin có quyền phê duyệt tài khoản giảng viên và sao lưu dữ liệu.
+
+\subsubsection{Giảng viên}
+
+Giảng viên là người sử dụng các chức năng chính của hệ thống: tạo lớp, sinh đề, lưu ngân hàng đề, giao đề cho sinh viên và xem kết quả. Tài khoản giảng viên sau khi đăng ký cần được admin phê duyệt trước khi đăng nhập sử dụng.
+
+\subsubsection{Sinh viên}
+
+Sinh viên đăng ký tài khoản với họ tên, trường, ngành và mã số sinh viên. Sau khi đăng nhập, sinh viên có thể tham gia lớp bằng mã lớp, làm bài được giao, xem lịch học, thông báo và thành tựu.
+
+\subsection{Use case tổng quát}
+
+\begin{longtable}{p{0.25\textwidth}p{0.2\textwidth}p{0.45\textwidth}}
+\caption{Một số use case chính}\\
+\toprule
+\textbf{Use case} & \textbf{Tác nhân} & \textbf{Mô tả}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Use case} & \textbf{Tác nhân} & \textbf{Mô tả}\\
+\midrule
+\endhead
+Đăng ký tài khoản & Sinh viên, giảng viên & Người dùng tạo tài khoản. Giảng viên chờ admin duyệt.\\
+Phê duyệt giảng viên & Admin & Admin duyệt hoặc từ chối tài khoản giảng viên mới.\\
+Tạo lớp học & Giảng viên & Giảng viên tạo lớp, đặt mã lớp và chính sách tham gia.\\
+Tham gia lớp & Sinh viên & Sinh viên nhập mã lớp để vào lớp hoặc gửi yêu cầu chờ duyệt.\\
+Sinh đề ngẫu nhiên & Giảng viên & Chọn chủ đề, độ khó, số câu, seed và sinh đề.\\
+Sinh đề tuỳ chỉnh & Giảng viên & Nhập template, xử lý biến, xem preview và sinh nhiều mã đề.\\
+Thêm vào ngân hàng & Giảng viên & Lưu đề đã sinh vào ngân hàng đề thi.\\
+Giao đề & Giảng viên & Chọn đề trong ngân hàng và giao cho lớp học.\\
+Làm bài & Sinh viên & Sinh viên mở bài, chọn đáp án và nộp bài.\\
+Xem kết quả & Giảng viên, sinh viên & Giảng viên xem thống kê lớp; sinh viên xem điểm nếu được công bố.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Thiết kế kiến trúc}
+
+Hệ thống được thiết kế theo kiến trúc nhiều lớp đơn giản:
+
+\begin{itemize}
+    \item \textbf{Lớp giao diện}: các template HTML, CSS, JavaScript và thư viện tĩnh.
+    \item \textbf{Lớp xử lý nghiệp vụ}: các route Flask, API sinh đề, quản lý lớp, giao bài, nộp bài.
+    \item \textbf{Lớp dữ liệu}: SQLAlchemy models và cơ sở dữ liệu SQLite.
+    \item \textbf{Lớp đóng gói}: launcher, Waitress, pywebview và PyInstaller.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    block/.style={draw=black!45, rounded corners=7pt, minimum width=11.8cm, minimum height=1.25cm, align=center, thick},
+    user/.style={block, fill=blue!6, draw=blue!55},
+    runtime/.style={block, fill=orange!8, draw=orange!70!black},
+    ui/.style={block, fill=cyan!6, draw=cyan!60!black},
+    service/.style={block, fill=purple!6, draw=purple!55!black},
+    data/.style={block, fill=green!7, draw=green!45!black},
+    arrow/.style={-{Latex[length=3mm]}, thick, draw=blue!65!black}
+]
+
+\node[user] (users) at (0, 4.8) {
+    \textbf{Người dùng}\\
+    Admin, giảng viên, sinh viên
+};
+
+\node[runtime] (runtime) at (0, 3.1) {
+    \textbf{Ứng dụng desktop cục bộ}\\
+    Launcher, Waitress, pywebview/trình duyệt, PyInstaller
+};
+
+\node[ui] (interface) at (0, 1.4) {
+    \textbf{Lớp giao diện}\\
+    HTML templates, CSS/JavaScript, Bootstrap, MathJax, CodeMirror
+};
+
+\node[service] (backend) at (0, -0.3) {
+    \textbf{Lớp xử lý nghiệp vụ Flask}\\
+    Xác thực, quản lý lớp, sinh đề, ngân hàng đề, giao bài, nộp bài, kiểm tra thông minh
+};
+
+\node[data] (storage) at (0, -2.0) {
+    \textbf{Lớp dữ liệu và xuất file}\\
+    SQLAlchemy, SQLite, dữ liệu cục bộ, xuất TEX/PDF qua MiKTeX nếu có
+};
+
+\draw[arrow] (users) -- node[right]{thao tác} (runtime);
+\draw[arrow] (runtime) -- node[right]{hiển thị} (interface);
+\draw[arrow] (interface) -- node[right]{HTTP/JSON} (backend);
+\draw[arrow] (backend) -- node[right]{đọc/ghi dữ liệu} (storage);
+
+\end{tikzpicture}
+}
+\caption{Sơ đồ kiến trúc tổng thể của hệ thống}
+\label{fig:architecture}
+\end{figure}
+\iffalse
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    actor/.style={draw=blue!60, fill=blue!6, rounded corners=4pt, minimum width=3.2cm, minimum height=0.8cm, align=center, very thick},
+    layer/.style={draw=black!45, fill=gray!6, rounded corners=6pt, minimum width=15.2cm, minimum height=1.2cm, align=center, thick},
+    module/.style={draw=black!45, fill=white, rounded corners=4pt, minimum width=3.2cm, minimum height=0.72cm, align=center},
+    note/.style={draw=orange!70!black, fill=orange!8, rounded corners=4pt, minimum width=3.7cm, minimum height=0.72cm, align=center},
+    flow/.style={-{Latex[length=3mm]}, thick, draw=blue!65!black},
+    sideflow/.style={-{Latex[length=2.5mm]}, thick, draw=orange!75!black},
+    dataflow/.style={-{Latex[length=2.5mm]}, thick, draw=green!45!black}
+]
+
+% Actors
+\node[actor] (admin) at (-5.3, 5.2) {\textbf{Admin}\\Duyệt giảng viên};
+\node[actor] (teacher) at (0, 5.2) {\textbf{Giảng viên}\\Sinh đề, giao bài};
+\node[actor] (student) at (5.3, 5.2) {\textbf{Sinh viên}\\Vào lớp, làm bài};
+
+% Desktop/runtime shell
+\node[layer, fill=blue!4] (desktop) at (0, 3.85) {\textbf{Lớp đóng gói và chạy cục bộ}};
+\node[module] (launcher) at (-5.0, 3.85) {Launcher\\khởi động app};
+\node[module] (waitress) at (-1.7, 3.85) {Waitress\\Flask server};
+\node[module] (webview) at (1.7, 3.85) {pywebview /\\trình duyệt};
+\node[module] (pack) at (5.0, 3.85) {PyInstaller\\bản onedir};
+
+% Presentation
+\node[layer, fill=cyan!4] (ui) at (0, 2.35) {\textbf{Lớp giao diện}};
+\node[module] (templates) at (-5.0, 2.35) {Templates\\HTML};
+\node[module] (static) at (-1.7, 2.35) {CSS/JS\\Bootstrap};
+\node[module] (mathjax) at (1.7, 2.35) {MathJax\\preview công thức};
+\node[module] (codemirror) at (5.0, 2.35) {CodeMirror\\soạn template};
+
+% Flask/API
+\node[layer, fill=purple!4] (api) at (0, 0.85) {\textbf{Lớp xử lý request và API Flask}};
+\node[module] (auth) at (-5.0, 0.85) {Xác thực\\phân quyền};
+\node[module] (classapi) at (-1.7, 0.85) {API lớp học\\tham gia lớp};
+\node[module] (examapi) at (1.7, 0.85) {API sinh đề\\ngân hàng đề};
+\node[module] (assignmentapi) at (5.0, 0.85) {API giao bài\\nộp bài};
+
+% Business services
+\node[layer, fill=yellow!8] (service) at (0, -0.8) {\textbf{Lớp xử lý nghiệp vụ}};
+\node[module] (random) at (-5.8, -0.8) {Sinh đề\\ngẫu nhiên};
+\node[module] (template) at (-2.0, -0.8) {Parser template\\AutoText/AutoMath};
+\node[module] (checker) at (1.8, -0.8) {Kiểm tra\\thông minh};
+\node[module] (assignment) at (5.6, -0.8) {Giao bài\\chấm điểm};
+
+% Data
+\node[layer, fill=green!5] (data) at (0, -2.45) {\textbf{Lớp dữ liệu}};
+\node[module] (models) at (-5.0, -2.45) {SQLAlchemy\\models};
+\node[module] (sqlite) at (-1.7, -2.45) {SQLite\\database};
+\node[module] (local) at (1.7, -2.45) {\%LOCALAPPDATA\%\\GiaiTichHUST};
+\node[module] (files) at (5.0, -2.45) {TEX/PDF\\thư mục xuất};
+
+% External/runtime dependencies
+\node[note] (vendor) at (-2.6, -3.95) {Static vendor offline\\MathJax, Bootstrap, FontAwesome};
+\node[note] (miktex) at (5.0, -3.95) {MiKTeX / pdflatex\\biên dịch PDF};
+
+% Main flows are drawn on the left margin to keep module boxes readable.
+\draw[flow] (-7.95, 5.2) -- node[left, align=right] {mở ứng\\dụng} (-7.95, 3.85);
+\draw[flow] (-7.95, 3.25) -- node[left, align=right] {hiển thị\\giao diện} (-7.95, 2.35);
+\draw[flow] (-7.95, 1.75) -- node[left, align=right] {HTTP/JSON\\request} (-7.95, 0.85);
+\draw[flow] (-7.95, 0.25) -- node[left, align=right] {xử lý\\nghiệp vụ} (-7.95, -0.8);
+\draw[dataflow] (-7.95, -1.4) -- node[left, align=right] {đọc/ghi\\dữ liệu} (-7.95, -2.45);
+
+% Internal and external dependencies.
+\draw[flow] (launcher) -- (waitress);
+\draw[dataflow] (models) -- (sqlite);
+\draw[dataflow] (sqlite) -- (local);
+\draw[sideflow] (files.south) -- (miktex.north);
+\end{tikzpicture}
+}
+\caption{Sơ đồ kiến trúc tổng thể của hệ thống}
+\label{fig:architecture-old}
+\end{figure}
+\fi
+
+Luồng hoạt động tổng quát:
+
+\begin{enumerate}
+    \item Người dùng mở ứng dụng desktop.
+    \item Launcher khởi động server Flask cục bộ qua Waitress.
+    \item Giao diện được hiển thị bằng pywebview hoặc trình duyệt.
+    \item Người dùng thao tác trên giao diện; JavaScript gửi request tới Flask API.
+    \item Flask xử lý nghiệp vụ, đọc/ghi dữ liệu SQLite và trả kết quả.
+\end{enumerate}
+
+\subsection{Thiết kế cơ sở dữ liệu}
+
+Các bảng chính của hệ thống gồm:
+
+\begin{longtable}{p{0.22\textwidth}p{0.68\textwidth}}
+\caption{Các bảng dữ liệu chính}\\
+\toprule
+\textbf{Bảng} & \textbf{Vai trò}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Bảng} & \textbf{Vai trò}\\
+\midrule
+\endhead
+\texttt{User} & Lưu tài khoản, họ tên, vai trò, trạng thái duyệt, thông tin sinh viên.\\
+\texttt{Class} & Lưu lớp học, mã lớp, giảng viên sở hữu và chính sách tham gia.\\
+\texttt{ClassJoinRequest} & Lưu yêu cầu xin tham gia lớp cần duyệt.\\
+\texttt{Badge} & Lưu thông tin huy hiệu thành tựu.\\
+\texttt{ExamTemplate} & Lưu các mẫu đề \LaTeX{} tuỳ chỉnh của giảng viên.\\
+\texttt{ExamBank} & Lưu đề đã thêm vào ngân hàng, gồm nhiều mã đề và mã nguồn \LaTeX{}.\\
+\texttt{Assignment} & Lưu bài được giao cho lớp, nội dung đề, đáp án và chính sách làm bài.\\
+\texttt{AssignmentAttempt} & Lưu từng lượt làm bài của sinh viên.\\
+\texttt{Submission} & Lưu kết quả cuối cùng được tính điểm của sinh viên.\\
+\texttt{Notification} & Lưu thông báo cho người dùng.\\
+\bottomrule
+\end{longtable}
+
+\placeholder{Hình 3.2: Sơ đồ quan hệ cơ sở dữ liệu}
+
+Một số quan hệ quan trọng:
+
+\begin{itemize}
+    \item Một giảng viên có thể tạo nhiều lớp học.
+    \item Một lớp có nhiều sinh viên và một sinh viên có thể tham gia nhiều lớp.
+    \item Một lớp có nhiều bài giao.
+    \item Một bài giao có nhiều lượt làm bài và nhiều kết quả nộp.
+    \item Một giảng viên có nhiều đề trong ngân hàng đề thi.
+    \item Một người dùng có thể nhận nhiều thông báo và nhiều huy hiệu.
+\end{itemize}
+
+\subsection{Thiết kế luồng sinh đề}
+
+\subsubsection{Sinh đề ngẫu nhiên}
+
+Luồng sinh đề ngẫu nhiên được thiết kế như sau:
+
+\begin{enumerate}
+    \item Giảng viên nhập tiêu đề, seed, số mã đề và cấu hình số lượng câu hỏi.
+    \item Hệ thống khởi tạo bộ sinh ngẫu nhiên bằng seed.
+    \item Hệ thống chọn câu hỏi theo chủ đề và độ khó.
+    \item Các đáp án được sắp xếp sao cho vị trí đáp án đúng được phân bố hợp lý.
+    \item Kết quả được render thành \LaTeX{} và preview trên giao diện.
+    \item Giảng viên có thể khoá câu, sinh lại câu, chỉnh sửa câu hoặc thêm vào ngân hàng.
+\end{enumerate}
+
+\subsubsection{Sinh đề tuỳ chỉnh}
+
+Luồng sinh đề tuỳ chỉnh được thiết kế để giảng viên có thể nhập mã nguồn \LaTeX{} trực tiếp:
+
+\begin{enumerate}
+    \item Giảng viên nhập template \LaTeX{} có các khối câu hỏi.
+    \item Trong mỗi khối, giảng viên khai báo biến ngẫu nhiên bằng cú pháp riêng.
+    \item Hệ thống thay biến theo seed và xử lý các biểu thức như \texttt{Rational}, \texttt{AutoText}, \texttt{AutoMath}.
+    \item Hệ thống sinh từng mã đề, tạo đáp án và lời giải.
+    \item Preview được hiển thị bằng MathJax.
+    \item Chức năng kiểm tra thông minh rà một số lỗi thường gặp trước khi lưu đề.
+\end{enumerate}
+
+\placeholder{Hình 3.3: Luồng xử lý sinh đề tuỳ chỉnh}
+
+\subsection{Thiết kế bảo mật và phân quyền}
+
+Hệ thống sử dụng cơ chế đăng nhập bằng Flask-Login. Các API quan trọng được bảo vệ bằng decorator kiểm tra vai trò và kiểm tra quyền sở hữu tài nguyên. Ví dụ:
+
+\begin{itemize}
+    \item Sinh đề và quản lý ngân hàng đề chỉ dành cho giảng viên.
+    \item API quản trị chỉ dành cho admin.
+    \item Sinh viên chỉ truy cập được bài tập thuộc lớp mà mình tham gia.
+    \item Giảng viên chỉ xem được lớp, bài giao và kết quả thuộc quyền sở hữu của mình.
+\end{itemize}
+
+Bên cạnh đó, hệ thống có kiểm tra CSRF cho các thao tác thay đổi dữ liệu, giới hạn quyền truy cập theo route và kiểm tra mã số sinh viên trong lớp.
+
+\section{Cài đặt và triển khai}
+
+\subsection{Môi trường phát triển}
+
+Hệ thống được phát triển bằng Python và các công nghệ web phổ biến. Bảng sau liệt kê các công nghệ chính:
+
+\begin{longtable}{p{0.25\textwidth}p{0.2\textwidth}p{0.45\textwidth}}
+\caption{Công nghệ sử dụng}\\
+\toprule
+\textbf{Công nghệ} & \textbf{Phiên bản} & \textbf{Vai trò}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Công nghệ} & \textbf{Phiên bản} & \textbf{Vai trò}\\
+\midrule
+\endhead
+Python & 3.13 & Ngôn ngữ lập trình chính.\\
+Flask & 3.1.3 & Framework web.\\
+Flask-Login & 0.6.3 & Quản lý đăng nhập và session.\\
+Flask-SQLAlchemy & 3.1.1 & ORM kết nối SQLite.\\
+Flask-Migrate & 4.1.0 & Quản lý migration cơ sở dữ liệu.\\
+SQLite & Tích hợp & Cơ sở dữ liệu cục bộ.\\
+SymPy & 1.14.0 & Hỗ trợ xử lý biểu thức toán học trong kiểm tra đáp án.\\
+Bootstrap & Local vendor & Xây dựng giao diện.\\
+MathJax & Local vendor & Hiển thị công thức toán học.\\
+CodeMirror & Local vendor & Soạn thảo template \LaTeX{}.\\
+PyInstaller & 6.21.0 & Đóng gói ứng dụng Windows.\\
+Waitress & 3.0.2 & Chạy server Flask trong bản đóng gói.\\
+pywebview & 6.2.1 & Hiển thị ứng dụng trong cửa sổ desktop.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Cấu trúc thư mục}
+
+Cấu trúc chính của dự án:
+
+\begin{lstlisting}[style=code]
+Giaitich_app/
+|-- app.py
+|-- models.py
+|-- random_exam.py
+|-- launcher.py
+|-- fami-exam.cls
+|-- templates/
+|-- static/
+|-- migrations/
+|-- tests/
+|-- GiaiTichHUST.spec
+|-- build_windows.ps1
+|-- requirements.txt
+|-- requirements-build.txt
+\end{lstlisting}
+
+Trong đó:
+
+\begin{itemize}
+    \item \texttt{app.py}: chứa cấu hình Flask, route, API và phần lớn logic nghiệp vụ.
+    \item \texttt{models.py}: định nghĩa các bảng dữ liệu bằng SQLAlchemy.
+    \item \texttt{random\_exam.py}: cài đặt bộ sinh đề ngẫu nhiên có kiểm soát.
+    \item \texttt{templates/}: chứa giao diện HTML.
+    \item \texttt{static/}: chứa CSS, JavaScript và thư viện offline.
+    \item \texttt{tests/}: chứa test tự động.
+    \item \texttt{GiaiTichHUST.spec}: cấu hình PyInstaller.
+\end{itemize}
+
+\subsection{Cài đặt chức năng xác thực và phân quyền}
+
+Hệ thống cho phép đăng ký hai loại tài khoản công khai: sinh viên và giảng viên. Sinh viên cần nhập họ tên, trường, ngành và mã số sinh viên. Giảng viên sau khi đăng ký có trạng thái chờ duyệt. Admin mặc định được tạo khi khởi động ứng dụng lần đầu.
+
+Các vai trò chính:
+
+\begin{itemize}
+    \item \texttt{admin}: phê duyệt tài khoản giảng viên và sao lưu dữ liệu.
+    \item \texttt{teacher}: tạo lớp, sinh đề, quản lý đề và giao bài.
+    \item \texttt{student}: tham gia lớp và làm bài.
+\end{itemize}
+
+\placeholder{Hình 4.1: Giao diện đăng nhập và đăng ký}
+
+\subsection{Cài đặt quản lý lớp học}
+
+Giảng viên có thể tạo lớp học với tên lớp, mô tả và mã lớp. Mỗi lớp có chính sách tham gia:
+
+\begin{itemize}
+    \item \textbf{Vào tự do}: sinh viên nhập đúng mã lớp sẽ được thêm vào lớp.
+    \item \textbf{Cần duyệt}: sinh viên gửi yêu cầu, giảng viên duyệt trước khi vào lớp.
+\end{itemize}
+
+Giảng viên có thể xem danh sách sinh viên, xác minh mã số sinh viên, xoá sinh viên khỏi lớp và xem thống kê kết quả bài làm của lớp.
+
+\placeholder{Hình 4.2: Giao diện quản lý lớp học của giảng viên}
+
+\subsection{Cài đặt sinh đề ngẫu nhiên}
+
+Module sinh đề ngẫu nhiên được xây dựng trong file \texttt{random\_exam.py}. Mỗi câu hỏi sinh ra gồm:
+
+\begin{itemize}
+    \item Chủ đề.
+    \item Độ khó.
+    \item Nội dung đề bài.
+    \item Danh sách đáp án.
+    \item Đáp án đúng.
+    \item Lời giải.
+    \item Fingerprint để hạn chế trùng lặp.
+\end{itemize}
+
+Các chủ đề được hỗ trợ gồm tập xác định, vô cùng bé tương đương, giới hạn khi $x \to 0$, giới hạn khi $x \to \infty$, liên tục theo tham số và phân loại điểm gián đoạn.
+
+Đoạn mã dưới minh hoạ cấu trúc dữ liệu của một câu hỏi sinh ngẫu nhiên:
+
+\begin{lstlisting}[style=code, language=Python]
+@dataclass(frozen=True)
+class GeneratedQuestion:
+    topic: str
+    difficulty: str
+    prompt_tex: str
+    choices: tuple
+    solution_tex: str
+    fingerprint: str
+\end{lstlisting}
+
+Khi giảng viên yêu cầu sinh nhiều mã đề, hệ thống sử dụng seed gốc và biến thể seed để sinh các đề tương ứng. Điều này giúp đảm bảo mỗi mã đề có thể được tái lập.
+
+\placeholder{Hình 4.3: Giao diện sinh đề ngẫu nhiên}
+
+\subsection{Cài đặt sinh đề tuỳ chỉnh}
+
+Sinh đề tuỳ chỉnh là chức năng trọng tâm của hệ thống. Giảng viên có thể nhập mã \LaTeX{} dạng template, trong đó mỗi câu hỏi có thể khai báo biến ngẫu nhiên.
+
+Ví dụ khai báo biến:
+
+\begin{lstlisting}[style=code]
+%%variables%%
+%a: [1, 8, 1]
+%b: [-4, 4, 1]
+%%variables%%
+\end{lstlisting}
+
+Trong phần nội dung, biến được gọi bằng cú pháp \texttt{@a@}, \texttt{@b@}. Hệ thống thay giá trị ngẫu nhiên theo seed. Ngoài biến số, hệ thống còn hỗ trợ các lệnh như:
+
+\begin{itemize}
+    \item \texttt{AutoText}: tạo đáp án trắc nghiệm dạng văn bản hoặc công thức.
+    \item \texttt{AutoMath}: tạo đáp án từ biểu thức toán học.
+    \item \texttt{Rational}: rút gọn phân số khi hiển thị.
+\end{itemize}
+
+Phần preview được render bằng MathJax. Riêng tab sinh tuỳ chỉnh được thiết kế để ẩn thanh công cụ bên trái, giúp vùng soạn mã và xem trước rộng hơn.
+
+\placeholder{Hình 4.4: Giao diện sinh đề tuỳ chỉnh với editor và preview}
+
+\subsection{Cài đặt ngân hàng đề thi}
+
+Sau khi sinh đề, giảng viên có thể thêm đề vào ngân hàng đề thi. Mỗi bản ghi trong ngân hàng lưu:
+
+\begin{itemize}
+    \item Tiêu đề đề thi.
+    \item Chủ đề và tuần học.
+    \item Mô tả.
+    \item Danh sách mã đề dưới dạng JSON.
+    \item Mã \LaTeX{} tổng hợp.
+    \item Số mã đề và số câu hỏi.
+\end{itemize}
+
+Giảng viên có thể xem chi tiết từng mã đề, xuất toàn bộ đề, xuất từng mã đề, chỉnh sửa thông tin mô tả hoặc xoá khỏi ngân hàng.
+
+\placeholder{Hình 4.5: Giao diện ngân hàng đề thi}
+
+\subsection{Cài đặt giao đề và làm bài}
+
+Đề được giao cho sinh viên từ ngân hàng đề thi. Khi giao bài, giảng viên có thể cấu hình:
+
+\begin{itemize}
+    \item Lớp nhận bài.
+    \item Thời gian mở bài.
+    \item Hạn nộp.
+    \item Thời lượng làm bài.
+    \item Cho phép làm lại hay không.
+    \item Số lần làm tối đa.
+    \item Chính sách công bố kết quả.
+    \item Xáo trộn câu hỏi và đáp án.
+\end{itemize}
+
+Khi sinh viên mở bài, hệ thống tạo một \texttt{AssignmentAttempt}. Trong quá trình làm, đáp án có thể được tự động lưu. Khi nộp bài, hệ thống tính số câu đúng, điểm số và lưu kết quả vào \texttt{Submission}.
+
+\placeholder{Hình 4.6: Giao diện làm bài của sinh viên}
+
+\subsection{Cài đặt kiểm tra thông minh}
+
+Chức năng kiểm tra thông minh hoạt động trên các câu hỏi đang preview. Hệ thống phân tích nội dung câu hỏi, đáp án và một số biểu thức \LaTeX{} để phát hiện lỗi.
+
+Một ví dụ quan trọng là phát hiện các đáp án tương đương về mặt biểu thức. Hệ thống dùng SymPy để chuyển một số biểu thức \LaTeX{} đơn giản sang dạng biểu thức và so sánh giá trị rút gọn.
+
+Chức năng này không thay thế hoàn toàn việc kiểm tra của giáo viên, nhưng giúp giảm các lỗi cơ bản trước khi đề được lưu vào ngân hàng hoặc xuất file.
+
+\subsection{Cài đặt xuất TeX/PDF}
+
+Xuất \texttt{.tex} được thực hiện bằng cách lưu nội dung \LaTeX{} hiện tại vào thư mục xuất do người dùng chọn. Xuất PDF được thực hiện bằng cách gọi \texttt{pdflatex}. Nếu máy chưa có MiKTeX hoặc \texttt{pdflatex}, hệ thống hiển thị hướng dẫn tải MiKTeX.
+
+Để tránh lỗi tổng số trang hoặc tổng số mã đề hiển thị dạng \texttt{\#\#\#}, hệ thống chạy \texttt{pdflatex} hai lượt khi biên dịch PDF. Ngoài ra, khi chạy trên Windows, tiến trình \texttt{pdflatex} được cấu hình để không bật cửa sổ console đen gây khó chịu cho người dùng.
+
+\subsection{Đóng gói ứng dụng}
+
+Ứng dụng được đóng gói bằng PyInstaller theo cấu hình \texttt{GiaiTichHUST.spec}. Bản build là dạng \texttt{onedir}, nằm tại:
+
+\begin{lstlisting}[style=code]
+dist/GiaiTichHUST/GiaiTichHUST.exe
+\end{lstlisting}
+
+Khi chuyển sang máy khác, cần chuyển cả thư mục \texttt{dist/GiaiTichHUST}, không chỉ riêng file \texttt{.exe}. Dữ liệu người dùng được lưu tại:
+
+\begin{lstlisting}[style=code]
+%LOCALAPPDATA%/GiaiTichHUST
+\end{lstlisting}
+
+Bản đóng gói có self-test:
+
+\begin{lstlisting}[style=code]
+GiaiTichHUST.exe --self-test
+\end{lstlisting}
+
+Self-test kiểm tra ứng dụng có thể nạp migrations, templates, static assets, Waitress và pywebview.
+
+\section{Kết quả và đánh giá}
+
+\subsection{Kết quả đạt được}
+
+Sau quá trình xây dựng, hệ thống đã hoàn thành các nhóm chức năng chính:
+
+\begin{itemize}
+    \item Có hệ thống tài khoản và phân quyền rõ ràng.
+    \item Có cơ chế admin phê duyệt giảng viên.
+    \item Giảng viên có thể tạo và quản lý lớp học.
+    \item Sinh viên có thể tham gia lớp theo mã lớp.
+    \item Giảng viên có thể sinh đề ngẫu nhiên theo seed, chủ đề và độ khó.
+    \item Giảng viên có thể nhập template \LaTeX{} để sinh đề tuỳ chỉnh.
+    \item Đề đã sinh có thể lưu vào ngân hàng đề thi.
+    \item Đề trong ngân hàng có thể được giao cho lớp.
+    \item Sinh viên có thể làm bài, nộp bài và nhận kết quả theo chính sách.
+    \item Hệ thống có lịch học, thông báo và thành tựu.
+    \item Hỗ trợ xuất file \texttt{.tex} và \texttt{.pdf}.
+    \item Ứng dụng đã được đóng gói thành bản chạy Windows.
+\end{itemize}
+
+\subsection{Một số giao diện chính}
+
+\placeholder{Hình 5.1: Trang chủ hoặc màn hình đăng nhập}
+\placeholder{Hình 5.2: Trang giảng viên}
+\placeholder{Hình 5.3: Bộ sinh đề ngẫu nhiên}
+\placeholder{Hình 5.4: Bộ sinh đề tuỳ chỉnh}
+\placeholder{Hình 5.5: Ngân hàng đề thi}
+\placeholder{Hình 5.6: Giao diện sinh viên làm bài}
+
+\subsection{Kết quả kiểm thử}
+
+Hệ thống được kiểm thử bằng test tự động với pytest. Các nhóm kiểm thử bao gồm:
+
+\begin{itemize}
+    \item Kiểm thử đăng ký, đăng nhập, phân quyền và phê duyệt giảng viên.
+    \item Kiểm thử quản lý lớp, tham gia lớp và chính sách duyệt.
+    \item Kiểm thử sinh đề ngẫu nhiên, tính ổn định theo seed và tránh trùng lặp.
+    \item Kiểm thử sinh đề tuỳ chỉnh, AutoText, AutoMath và xử lý template.
+    \item Kiểm thử ngân hàng đề thi và giao đề.
+    \item Kiểm thử làm bài, nộp bài, chính sách làm lại và công bố kết quả.
+    \item Kiểm thử lịch học, thông báo và huy hiệu.
+    \item Kiểm thử xuất \LaTeX/PDF, chọn thư mục xuất và xử lý thiếu MiKTeX.
+    \item Kiểm thử đóng gói, static assets offline và self-test ứng dụng.
+\end{itemize}
+
+Tại thời điểm hoàn thiện báo cáo, bộ test tự động đạt:
+
+\begin{center}
+    \textbf{84 passed}
+\end{center}
+
+Bản đóng gói \texttt{GiaiTichHUST.exe} cũng đã chạy self-test thành công với mã thoát bằng 0.
+
+\subsection{Đánh giá ưu điểm}
+
+Hệ thống có một số ưu điểm:
+
+\begin{itemize}
+    \item Tập trung đúng vào nhu cầu sinh đề và quản lý đề Giải tích.
+    \item Có cả sinh đề ngẫu nhiên nhanh và sinh đề tuỳ chỉnh bằng template.
+    \item Hỗ trợ seed nên có thể tái lập đề đã sinh.
+    \item Có ngân hàng đề thi giúp tái sử dụng đề và giao đề thuận tiện.
+    \item Giao diện có preview công thức bằng MathJax.
+    \item Chạy cục bộ, không yêu cầu Internet cho các chức năng chính.
+    \item Có thể đóng gói thành ứng dụng desktop Windows.
+    \item Có test tự động bao phủ nhiều luồng nghiệp vụ quan trọng.
+\end{itemize}
+
+\subsection{Hạn chế}
+
+Bên cạnh các kết quả đạt được, hệ thống vẫn còn một số hạn chế:
+
+\begin{itemize}
+    \item Dữ liệu hiện lưu cục bộ, chưa hỗ trợ nhiều máy truy cập cùng lúc vào một hệ thống chung.
+    \item Chức năng kiểm tra thông minh mới ở mức rule-based, chưa phải AI hiểu sâu toàn bộ nội dung toán học.
+    \item Ngân hàng câu hỏi ngẫu nhiên còn cần mở rộng thêm nhiều dạng bài và mức độ khó.
+    \item Xuất PDF phụ thuộc vào MiKTeX hoặc \texttt{pdflatex} được cài trên máy người dùng.
+    \item Một số phần giao diện và báo cáo thống kê có thể tiếp tục hoàn thiện nếu triển khai thực tế.
+\end{itemize}
+
+\subsection{So sánh với mục tiêu ban đầu}
+
+So với mục tiêu ban đầu, hệ thống đã hoàn thành các yêu cầu cốt lõi: sinh đề, xuất đề, quản lý lớp, giao bài, làm bài và đóng gói ứng dụng. Đặc biệt, phần sinh đề đã được phát triển thành hai hướng: sinh tự động theo ngân hàng câu hỏi và sinh tuỳ chỉnh từ template \LaTeX{}.
+
+Một số tính năng nâng cao như server nhiều máy, AI kiểm tra đề qua API và phân tích học tập chuyên sâu được xác định là hướng phát triển tiếp theo thay vì phạm vi chính của đồ án.
+
+\section{Kết luận}
+
+\subsection{Kết luận chung}
+
+Đồ án đã xây dựng được ứng dụng \projectname{} hỗ trợ ôn tập và sinh đề Giải tích. Hệ thống không chỉ dừng ở việc sinh đề mà còn bao gồm các chức năng liên quan đến quản lý lớp, ngân hàng đề thi, giao bài, làm bài, chấm điểm, thông báo và đóng gói ứng dụng.
+
+Trọng tâm kỹ thuật của đồ án là module sinh đề. Hệ thống hỗ trợ sinh đề ngẫu nhiên theo seed, sinh đề tuỳ chỉnh bằng template \LaTeX{}, preview công thức, kiểm tra thông minh và xuất file \texttt{.tex}/\texttt{.pdf}. Đây là các chức năng có tính thực tế cao đối với việc soạn đề và tổ chức luyện tập trong học phần Giải tích.
+
+\subsection{Bài học thu được}
+
+Trong quá trình thực hiện đồ án, sinh viên thu được một số kinh nghiệm:
+
+\begin{itemize}
+    \item Thiết kế ứng dụng web cục bộ bằng Flask.
+    \item Sử dụng SQLAlchemy để xây dựng mô hình dữ liệu.
+    \item Xử lý template \LaTeX{} và sinh nội dung toán học tự động.
+    \item Thiết kế giao diện phục vụ các luồng sử dụng khác nhau.
+    \item Kiểm thử ứng dụng bằng pytest.
+    \item Đóng gói ứng dụng Python thành bản chạy Windows.
+    \item Cân nhắc giữa phạm vi đồ án và yêu cầu triển khai thực tế.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+Trong tương lai, hệ thống có thể được phát triển theo các hướng:
+
+\begin{itemize}
+    \item Triển khai server tập trung để nhiều giáo viên và sinh viên có thể truy cập 24/7.
+    \item Mở rộng ngân hàng câu hỏi Giải tích với nhiều chương và nhiều mức độ khó hơn.
+    \item Nâng cấp kiểm tra thông minh bằng AI thật thông qua API khi có điều kiện chi phí.
+    \item Bổ sung thống kê học tập, phân tích điểm yếu của sinh viên và gợi ý luyện tập.
+    \item Hoàn thiện giao diện quản trị và công cụ sao lưu/khôi phục dữ liệu.
+    \item Hỗ trợ thêm các định dạng xuất bản khác ngoài \LaTeX{} và PDF.
+\end{itemize}
+
+Nhìn chung, hệ thống đã đạt được mục tiêu của một đồ án ứng dụng: có sản phẩm chạy được, có chức năng trọng tâm rõ ràng, có kiểm thử và có khả năng đóng gói để sử dụng trên máy cá nhân.
+
+\begin{thebibliography}{9}
+
+\bibitem{flask}
+Flask Documentation, \url{https://flask.palletsprojects.com/}
+
+\bibitem{sqlalchemy}
+SQLAlchemy Documentation, \url{https://docs.sqlalchemy.org/}
+
+\bibitem{latex}
+The \LaTeX{} Project, \url{https://www.latex-project.org/}
+
+\bibitem{mathjax}
+MathJax Documentation, \url{https://docs.mathjax.org/}
+
+\bibitem{pyinstaller}
+PyInstaller Documentation, \url{https://pyinstaller.org/}
+
+\end{thebibliography}
+
+\end{document}

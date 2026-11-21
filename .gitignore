@@ -10,3 +10,6 @@ venv/
 *.pdf
 /build/
 /dist/
+tmp/
+outputs/
+env/

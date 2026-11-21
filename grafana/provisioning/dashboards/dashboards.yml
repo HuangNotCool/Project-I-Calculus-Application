@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: 'giaitich_dashboards'
+    orgId: 1
+    folder: 'Giải Tích HUST'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards

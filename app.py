@@ -15,7 +15,7 @@ from random_exam import (
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_migrate import Migrate, upgrade, stamp
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import inspect, func, or_
+from sqlalchemy import inspect, func, or_, text
 from sqlalchemy.exc import IntegrityError
 from functools import wraps
 from pathlib import Path
@@ -42,6 +42,8 @@ import sqlite3
 import threading
 import time
 import click
+import logging
+from logging.handlers import RotatingFileHandler
 import numpy as np
 import json
 from datetime import datetime, timedelta, timezone
@@ -100,6 +102,50 @@ app = Flask(
     static_folder=str(BASE_DIR / 'static'),
     instance_path=str(INSTANCE_DIR),
 )
+
+class JSONLogFormatter(logging.Formatter):
+    def format(self, record):
+        log_entry = {
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'level': record.levelname,
+            'logger': record.name,
+            'line': record.lineno,
+            'message': record.getMessage(),
+        }
+        if record.exc_info:
+            log_entry['exception'] = self.formatException(record.exc_info)
+        return json.dumps(log_entry, ensure_ascii=False)
+
+
+def configure_application_logging():
+    log_file = INSTANCE_DIR / 'application.log'
+    log_format = os.getenv('LOG_FORMAT', 'json').strip().lower()
+    if log_format == 'text':
+        formatter = logging.Formatter(
+            '[%(asctime)s] %(levelname)s [%(name)s:%(lineno)d]: %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+    else:
+        formatter = JSONLogFormatter()
+
+    file_handler = RotatingFileHandler(log_file, maxBytes=10*1024*1024, backupCount=3, encoding='utf-8')
+    file_handler.setFormatter(formatter)
+    file_handler.setLevel(logging.INFO)
+
+    stream_handler = logging.StreamHandler(sys.stdout)
+    stream_handler.setFormatter(formatter)
+    stream_handler.setLevel(logging.INFO)
+
+    logging.basicConfig(level=logging.INFO, handlers=[file_handler, stream_handler], force=True)
+
+    for lgr in (app.logger, logging.getLogger('werkzeug'), logging.getLogger()):
+        lgr.setLevel(logging.INFO)
+        lgr.handlers = [h for h in lgr.handlers if not isinstance(h, (RotatingFileHandler, logging.FileHandler))]
+        lgr.addHandler(file_handler)
+        if not any(isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler) for h in lgr.handlers):
+            lgr.addHandler(stream_handler)
+
+configure_application_logging()
 app.config['SECRET_KEY'] = get_secret_key()
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///database.db')
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -116,6 +162,46 @@ app.config['PDF_QUALITY_GATE'] = os.getenv('PDF_QUALITY_GATE', '1') == '1'
 DEFAULT_ADMIN_USERNAME = 'admin'
 DEFAULT_ADMIN_PASSWORD = 'hustoneloveonefuture'
 APP_VERSION = '0.9.0'
+
+try:
+    from prometheus_flask_exporter import PrometheusMetrics
+    from prometheus_client import Counter, Histogram
+    metrics = PrometheusMetrics(app)
+    metrics.info('app_info', 'GiaiTich HUST Application Info', version=APP_VERSION)
+
+    EXAM_GENERATION_TIME = Histogram(
+        'giaitich_exam_generation_seconds',
+        'Thoi gian tinh toan sinh de thi bang SymPy',
+        ['difficulty'],
+        buckets=[0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
+    )
+    EXAM_GENERATED_TOTAL = Counter(
+        'giaitich_exams_generated_total',
+        'Tong so luong ma de thi da duoc sinh ra',
+        ['difficulty', 'status']
+    )
+    PDF_COMPILATION_TIME = Histogram(
+        'giaitich_pdf_compilation_seconds',
+        'Thoi gian bien dich LaTeX sang PDF bang pdflatex',
+        buckets=[0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0]
+    )
+    PDF_COMPILATIONS_TOTAL = Counter(
+        'giaitich_pdf_compilations_total',
+        'Tong so lan bien dich PDF',
+        ['status']
+    )
+    STUDENT_SUBMISSIONS_TOTAL = Counter(
+        'giaitich_student_submissions_total',
+        'Tong so bai kiem tra duoc nop boi sinh vien',
+        ['status']
+    )
+except ImportError:
+    metrics = None
+    EXAM_GENERATION_TIME = None
+    EXAM_GENERATED_TOTAL = None
+    PDF_COMPILATION_TIME = None
+    PDF_COMPILATIONS_TOTAL = None
+    STUDENT_SUBMISSIONS_TOTAL = None
 
 
 def app_now():
@@ -164,6 +250,9 @@ def inject_security_context():
 @app.before_request
 def enforce_request_security():
     g.request_started_at = time.monotonic()
+
+    if request.path.startswith('/api/alerts/'):
+        return None
 
     if request.method in {'POST', 'PUT', 'PATCH', 'DELETE'}:
         supplied_token = request.headers.get('X-CSRF-Token') or request.form.get('_csrf_token')
@@ -2683,6 +2772,7 @@ def bootstrap_application_data():
 
 if os.getenv('SKIP_SCHEMA_BOOTSTRAP', '0') != '1':
     bootstrap_application_data()
+configure_application_logging()
 
 
 @app.before_request
@@ -2970,6 +3060,60 @@ def api_system_latex_status():
             'Chưa tìm thấy MiKTeX/pdflatex. Bạn vẫn có thể xuất file TEX.'
         ),
     })
+
+
+@app.route('/live')
+@app.route('/healthz')
+def health_live():
+    return jsonify({
+        'status': 'alive',
+        'timestamp': app_now().isoformat(),
+        'version': APP_VERSION
+    }), 200
+
+
+@app.route('/ready')
+def health_ready():
+    checks = {
+        'database': False,
+        'latex': False
+    }
+    try:
+        db.session.execute(text('SELECT 1'))
+        checks['database'] = True
+    except Exception as exc:
+        app.logger.warning(f"Readiness check failed on database: {exc}")
+
+    checks['latex'] = bool(get_pdflatex_command())
+    is_ready = checks['database']
+    return jsonify({
+        'status': 'ready' if is_ready else 'degraded',
+        'ready': is_ready,
+        'checks': checks,
+        'timestamp': app_now().isoformat(),
+        'version': APP_VERSION
+    }), (200 if is_ready else 503)
+
+
+@app.route('/api/alerts/webhook', methods=['POST'])
+def api_alerts_webhook():
+    payload = request.get_json(silent=True) or {}
+    alerts = payload.get('alerts', [])
+    status = payload.get('status', 'unknown')
+    app.logger.warning(
+        f"[ALERTMANAGER EVENT] Status: {status.upper()} - {len(alerts)} alert(s) received from Alertmanager."
+    )
+    for alt in alerts:
+        alt_status = alt.get('status', 'firing')
+        labels = alt.get('labels', {})
+        annotations = alt.get('annotations', {})
+        alert_name = labels.get('alertname', 'UnknownAlert')
+        severity = labels.get('severity', 'info')
+        summary = annotations.get('summary', 'No summary provided')
+        app.logger.warning(
+            f"  -> [{severity.upper()}] {alert_name} ({alt_status}): {summary}"
+        )
+    return jsonify({'success': True, 'received': len(alerts)}), 200
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -3537,6 +3681,8 @@ def api_generate_exam():
     if total_questions < 1 or total_questions > 40:
         return jsonify({'success': False, 'message': 'Mỗi đề cần từ 1 đến 40 câu hỏi.'}), 400
 
+    app.logger.info(f"Bat dau sinh de thi: do kho={difficulty}, so cau={total_questions}, so ma de={variant_count}, seed={seed}")
+    gen_start_time = time.monotonic()
     try:
         generated_variants = generate_random_variants(
             seed,
@@ -3546,7 +3692,17 @@ def api_generate_exam():
             blueprint=blueprint,
         )
     except ValueError as exc:
+        app.logger.error(f"Loi sinh de thi SymPy: {exc}")
+        if EXAM_GENERATED_TOTAL:
+            EXAM_GENERATED_TOTAL.labels(difficulty=difficulty, status='error').inc()
         return jsonify({'success': False, 'message': str(exc)}), 400
+
+    gen_duration = time.monotonic() - gen_start_time
+    if EXAM_GENERATION_TIME:
+        EXAM_GENERATION_TIME.labels(difficulty=difficulty).observe(gen_duration)
+    if EXAM_GENERATED_TOTAL:
+        EXAM_GENERATED_TOTAL.labels(difficulty=difficulty, status='success').inc(variant_count)
+    app.logger.info(f"Sinh de thi thanh cong bang SymPy: {variant_count} ma de ({total_questions} cau) trong {gen_duration:.3f}s")
 
     variants = [
         serialize_random_variant(
@@ -4044,6 +4200,8 @@ def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
         if not pdflatex_command:
             return None, 'Không tìm thấy pdflatex. Hãy cài MiKTeX hoặc cấu hình LATEX_ENGINE.'
 
+        app.logger.info("Bat dau bien dich de thi sang PDF bang pdflatex...")
+        compile_start = time.monotonic()
         try:
             process = None
             for _ in range(2):
@@ -4055,13 +4213,30 @@ def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
                 if process.returncode != 0:
                     break
         except subprocess.TimeoutExpired:
+            app.logger.error(f"Bien dich PDF timeout sau {timeout_seconds}s")
+            if PDF_COMPILATIONS_TOTAL:
+                PDF_COMPILATIONS_TOTAL.labels(status='timeout').inc()
             return None, f'Biên dịch PDF vượt quá {timeout_seconds} giây.'
         except OSError as exc:
+            app.logger.error(f"Khong the goi pdflatex: {exc}")
+            if PDF_COMPILATIONS_TOTAL:
+                PDF_COMPILATIONS_TOTAL.labels(status='error').inc()
             return None, f'Không thể gọi pdflatex: {exc}'
 
+        compile_duration = time.monotonic() - compile_start
+        if PDF_COMPILATION_TIME:
+            PDF_COMPILATION_TIME.observe(compile_duration)
+
         if process.returncode != 0 or not os.path.exists(pdf_file_path):
+            app.logger.error("pdflatex bao loi, khong the tao file PDF")
+            if PDF_COMPILATIONS_TOTAL:
+                PDF_COMPILATIONS_TOTAL.labels(status='failed').inc()
             log_lines = (process.stdout or '').splitlines()
             return None, '\n'.join(log_lines[-12:]) or 'pdflatex không tạo được file PDF.'
+
+        if PDF_COMPILATIONS_TOTAL:
+            PDF_COMPILATIONS_TOTAL.labels(status='success').inc()
+        app.logger.info(f"Bien dich PDF thanh cong trong {compile_duration:.3f}s")
         with open(pdf_file_path, 'rb') as pdf_file:
             return pdf_file.read(), None
 
@@ -4794,11 +4969,12 @@ def api_open_export_folder():
         except OSError as exc:
             return jsonify({'success': False, 'message': f'Không mở được thư mục xuất: {exc}'}), 500
 
+    msg = 'Đã mở thư mục xuất.' if opened else f'File xuất được lưu tại: {export_dir} (thư mục exports/ trong thư mục dự án)'
     return jsonify({
         'success': True,
         'opened': opened,
         'directory': str(export_dir),
-        'message': 'Đã mở thư mục xuất.' if opened else f'Thư mục xuất: {export_dir}',
+        'message': msg,
     })
 
 
@@ -5738,6 +5914,8 @@ def api_student_submit_assignment(assignment_id):
             timed_out=timed_out
         )
         attempt.submission_response_json = json.dumps(response_data, ensure_ascii=False)
+        if STUDENT_SUBMISSIONS_TOTAL:
+            STUDENT_SUBMISSIONS_TOTAL.labels(status='timeout' if timed_out else 'submitted').inc()
         db.session.commit()
         return jsonify(response_data)
 

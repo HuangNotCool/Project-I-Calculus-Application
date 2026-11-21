@@ -1,0 +1,104 @@
+services:
+  app:
+    build: .
+    container_name: giaitich-app
+    ports:
+      - "80:5000"
+      - "5000:5000"
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=5000
+      - FLASK_DEBUG=0
+      - LOG_FORMAT=json
+      - GIAITICH_EXPORT_DIR=/app/exports
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    volumes:
+      - ./instance:/app/instance
+      - ./exports:/app/exports
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: giaitich-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+    depends_on:
+      - app
+      - alertmanager
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: giaitich-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest
+    container_name: giaitich-loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: giaitich-promtail
+    volumes:
+      - ./instance:/var/log/app:ro
+      - ./promtail/promtail.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+    depends_on:
+      - loki
+      - app
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: giaitich-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+
+networks:
+  giaitich-net:
+    driver: bridge

@@ -1,0 +1,314 @@
+\subsection{Cài đặt chức năng xác thực và phân quyền}
+
+Chức năng xác thực được xây dựng bằng Flask-Login. Sau khi người dùng đăng nhập thành công, hệ thống lưu phiên đăng nhập và sử dụng thông tin vai trò để giới hạn các route/API tương ứng. Hệ thống có ba vai trò chính: \texttt{admin}, \texttt{teacher} và \texttt{student}. Tài khoản giảng viên sau khi đăng ký được đưa vào trạng thái chờ duyệt; chỉ tài khoản admin mới có quyền phê duyệt hoặc từ chối.
+
+Về mặt cài đặt, các model dữ liệu lưu vai trò và trạng thái của người dùng, còn các route quan trọng được bảo vệ bằng decorator kiểm tra đăng nhập, vai trò và quyền sở hữu tài nguyên. Cách làm này giúp tránh việc sinh viên truy cập API của giảng viên hoặc giảng viên thao tác trên lớp học không thuộc quyền quản lý của mình.
+
+\begin{lstlisting}[style=code, language=Python]
+def teacher_required(view_func):
+    @wraps(view_func)
+    def wrapper(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return redirect(url_for('login'))
+        if current_user.role != 'teacher':
+            abort(403)
+        return view_func(*args, **kwargs)
+    return wrapper
+\end{lstlisting}
+
+Đoạn mã trên minh hoạ nguyên tắc phân quyền: trước khi xử lý nghiệp vụ, hệ thống kiểm tra người dùng đã đăng nhập chưa và có đúng vai trò hay không. Với các tài nguyên có chủ sở hữu như lớp học, bài giao hoặc ngân hàng đề thi, hệ thống còn kiểm tra thêm trường \texttt{teacher\_id} hoặc \texttt{student\_id}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\textwidth]{Images/Giao diện đăng nhập.png}
+\caption{Giao diện đăng nhập ứng dụng}
+\end{figure}
+
+\subsection{Cài đặt quản lý lớp học}
+
+Mỗi lớp học được lưu trong bảng \texttt{Class}, gồm tên lớp, mã lớp, giảng viên sở hữu và chính sách tham gia. Hệ thống hỗ trợ hai chính sách: vào tự do bằng mã lớp hoặc cần giảng viên duyệt. Với chính sách cần duyệt, yêu cầu tham gia được lưu vào bảng \texttt{ClassJoinRequest}; khi giảng viên chấp nhận, hệ thống mới thêm sinh viên vào quan hệ lớp học.
+
+Về mặt thuật toán, thao tác tham gia lớp được xử lý theo ba bước:
+
+\begin{enumerate}
+    \item Sinh viên nhập mã lớp.
+    \item Hệ thống tìm lớp tương ứng và kiểm tra sinh viên đã tham gia hay chưa.
+    \item Nếu lớp mở thì thêm trực tiếp; nếu lớp cần duyệt thì tạo yêu cầu chờ duyệt.
+\end{enumerate}
+
+\begin{lstlisting}[style=code, language=Python]
+if classroom.join_policy == 'open':
+    classroom.students.append(current_user)
+    db.session.commit()
+else:
+    request_join = ClassJoinRequest(
+        class_id=classroom.id,
+        student_id=current_user.id,
+        status='pending'
+    )
+    db.session.add(request_join)
+    db.session.commit()
+\end{lstlisting}
+
+Cách cài đặt này giúp cùng một chức năng nhập mã lớp có thể phục vụ cả hai mô hình lớp học: lớp mở và lớp cần duyệt. Đồng thời, giảng viên vẫn kiểm soát được danh sách sinh viên trong các lớp cần xác nhận.
+
+\placeholder{Hình 4.2: Giao diện quản lý lớp học của giảng viên}
+
+\subsection{Cài đặt sinh đề ngẫu nhiên}
+
+Chức năng sinh đề ngẫu nhiên được cài đặt trong module \texttt{random\_exam.py}. Mỗi câu hỏi sinh ra được chuẩn hoá thành một đối tượng dữ liệu gồm chủ đề, độ khó, nội dung đề, danh sách lựa chọn, lời giải và \texttt{fingerprint}. Trường \texttt{fingerprint} được dùng để hạn chế việc sinh trùng câu trong cùng một đề.
+
+\begin{lstlisting}[style=code, language=Python]
+@dataclass(frozen=True)
+class GeneratedQuestion:
+    topic: str
+    difficulty: str
+    prompt_tex: str
+    choices: tuple
+    solution_tex: str
+    fingerprint: str
+
+    @property
+    def correct_letter(self):
+        index = next(
+            i for i, choice in enumerate(self.choices)
+            if choice.is_correct
+        )
+        return chr(65 + index)
+\end{lstlisting}
+
+Thuật toán sinh đề sử dụng seed để khởi tạo bộ sinh số giả ngẫu nhiên. Với cùng một seed và cùng cấu hình, hệ thống có thể tái tạo lại đề đã sinh. Khi sinh từng câu, hệ thống chọn chủ đề, gọi hàm sinh tương ứng, kiểm tra hợp lệ và loại bỏ câu có \texttt{fingerprint} đã xuất hiện.
+
+\begin{lstlisting}[style=code, language=Python]
+rng = random.Random(seed)
+questions = []
+fingerprints = set()
+
+for difficulty in ('easy', 'medium', 'hard'):
+    count = difficulty_counts.get(difficulty, 0)
+    for _ in range(count):
+        for _attempt in range(60):
+            topic = choose_topic(rng)
+            candidate = GENERATORS[topic](rng, difficulty)
+            validate_generated_question(candidate)
+            if candidate.fingerprint not in fingerprints:
+                questions.append(candidate)
+                fingerprints.add(candidate.fingerprint)
+                break
+\end{lstlisting}
+
+Nhờ cách tổ chức này, bộ sinh đề có thể mở rộng thêm dạng bài mới bằng cách bổ sung generator theo chủ đề, không cần thay đổi toàn bộ luồng sinh đề. Đây là phần quan trọng vì hệ thống không chỉ sinh dữ liệu ngẫu nhiên đơn giản mà còn cần đảm bảo câu hỏi có đáp án, lời giải và không bị trùng lặp quá rõ trong cùng một mã đề.
+
+\placeholder{Hình 4.3: Giao diện sinh đề ngẫu nhiên}
+
+\subsection{Cài đặt sinh đề tuỳ chỉnh}
+
+Sinh đề tuỳ chỉnh là chức năng trọng tâm của hệ thống. Giảng viên nhập template \LaTeX{} có các khối câu hỏi, trong mỗi khối có thể khai báo biến ngẫu nhiên bằng cú pháp riêng. Hệ thống xử lý template theo từng khối để mỗi câu hỏi có bộ biến độc lập nhưng vẫn tái lập được theo seed.
+
+Ví dụ khai báo biến:
+
+\begin{lstlisting}[style=code]
+%%variables%%
+%a: [1, 8, 1]
+%b: [-4, 4, 1]
+%%variables%%
+\end{lstlisting}
+
+Trong nội dung câu hỏi, biến được gọi bằng cú pháp \texttt{@a@}, \texttt{@b@}. Khi sinh đề, hệ thống tách phần khai báo biến, chọn giá trị theo seed, thay biến vào template và xử lý các biểu thức như \texttt{Rational}, \texttt{AutoText}, \texttt{AutoMath}.
+
+\begin{lstlisting}[style=code, language=Python]
+def parse_advanced_template(template_text):
+    def generate_instance(seed_val=1):
+        seed_int = int(seed_val)
+
+        def process_block(match):
+            block_name = match.group(1)
+            block_content = match.group(2)
+            block_seed = make_block_seed(seed_int, block_name)
+            rng = random.Random(block_seed)
+
+            declarations = read_variables(block_content)
+            chosen_vars = choose_variables(declarations, rng)
+            rendered = replace_template_vars(block_content, chosen_vars)
+            rendered = evaluate_math_expressions(rendered, chosen_vars)
+            rendered = expand_autotext(rendered)
+            return normalize_latex_signs(rendered)
+
+        return re.sub(
+            r'%<([^>]+)>%(.*?)%</\1>%',
+            process_block,
+            template_text,
+            flags=re.DOTALL
+        )
+    return generate_instance
+\end{lstlisting}
+
+Đoạn mã trên là phiên bản rút gọn của parser template. Ý tưởng chính là không xử lý toàn bộ file như một chuỗi phẳng, mà chia thành từng khối câu hỏi. Nhờ vậy, các biến trong câu 1 không ảnh hưởng tới câu 2, đồng thời seed của từng khối được tính riêng từ seed gốc và tên khối.
+
+Một bước quan trọng sau khi thay biến là chuẩn hoá hiển thị \LaTeX{}. Ví dụ, nếu template có \texttt{@a@x} và \texttt{a = 1}, hệ thống cần hiển thị \texttt{x} thay vì \texttt{1x}. Tương tự, \texttt{x\^{}1} được rút gọn thành \texttt{x}.
+
+\begin{lstlisting}[style=code, language=Python]
+def normalize_latex_signs(text):
+    text = re.sub(r'\+\s*-', '-', text)
+    text = re.sub(r'-\s*-', '+', text)
+    text = re.sub(r'(?<![\d.])1(?=x\b)', '', text)
+    text = re.sub(r'(?<![A-Za-z\\])x\^\{1\}', 'x', text)
+    return text
+\end{lstlisting}
+
+Phần preview của đề được render bằng MathJax. Riêng tab sinh tuỳ chỉnh được bố trí rộng hơn để giảng viên có thể vừa soạn mã nguồn vừa xem trước kết quả.
+
+\placeholder{Hình 4.4: Giao diện sinh đề tuỳ chỉnh với editor và preview}
+
+\subsection{Cài đặt kiểm tra thông minh}
+
+Chức năng kiểm tra thông minh hoạt động trên các câu hỏi đang preview. Thay vì dùng API AI bên ngoài, hệ thống sử dụng bộ luật kiểm tra cục bộ để phát hiện các lỗi thường gặp trong template và đáp án. Cách này phù hợp với phạm vi đồ án vì chạy offline, không phát sinh chi phí API và dễ kiểm soát kết quả.
+
+Các nhóm lỗi chính gồm:
+
+\begin{itemize}
+    \item Còn biến dạng \texttt{@...@} chưa được thay.
+    \item Lệnh \texttt{AutoText} hoặc \texttt{AutoMath} chưa được xử lý.
+    \item Thiếu đáp án đúng hoặc có nhiều hơn một đáp án đúng.
+    \item Số lượng đáp án sai chưa đủ.
+    \item Một số đáp án bị trùng hoặc tương đương.
+\end{itemize}
+
+\begin{lstlisting}[style=code, language=Python]
+issues = []
+
+if re.findall(r'@[^@\n]{1,120}@', question_content):
+    issues.append({
+        'level': 'high',
+        'group': 'template',
+        'message': 'Câu hỏi còn biến template chưa xử lý.'
+    })
+
+correct_choices = [c for c in choices if c['type'] == 'Dung']
+wrong_choices = [c for c in choices if c['type'] == 'Sai']
+
+if len(correct_choices) != 1:
+    issues.append({
+        'level': 'high',
+        'group': 'answer',
+        'message': 'Mỗi câu cần đúng một đáp án đúng.'
+    })
+\end{lstlisting}
+
+Mỗi lỗi được trả về dưới dạng dữ liệu có mức độ, nhóm lỗi, nội dung và gợi ý sửa. Nhờ đó giao diện có thể hiển thị cảnh báo rõ ràng cho giảng viên trước khi thêm đề vào ngân hàng hoặc xuất file.
+
+\subsection{Cài đặt ngân hàng đề thi và giao bài}
+
+Sau khi sinh đề, giảng viên có thể thêm đề vào ngân hàng đề thi. Một đề trong ngân hàng không chỉ lưu một file \LaTeX{} duy nhất, mà còn lưu danh sách các mã đề dưới dạng JSON. Cách lưu này giúp hệ thống xem lại từng mã đề, xuất từng mã, xuất toàn bộ hoặc dùng đề đó để giao bài cho lớp.
+
+\begin{lstlisting}[style=code, language=Python]
+class ExamBank(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    title = db.Column(db.String(200), nullable=False)
+    variants_json = db.Column(db.Text, nullable=False)
+    combined_tex = db.Column(db.Text, nullable=False)
+    total_variants = db.Column(db.Integer, default=0)
+    total_questions = db.Column(db.Integer, default=0)
+\end{lstlisting}
+
+Khi giao bài, hệ thống tách nội dung đề trong ngân hàng thành danh sách câu hỏi và đáp án đúng. Các dữ liệu này được lưu vào bảng \texttt{Assignment}. Nếu giảng viên bật tuỳ chọn xáo trộn, hệ thống sẽ tạo nội dung làm bài riêng cho từng lượt làm thông qua \texttt{AssignmentAttempt}.
+
+\begin{lstlisting}[style=code, language=Python]
+class AssignmentAttempt(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'))
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    questions_json = db.Column(db.Text, nullable=False)
+    answer_key_json = db.Column(db.Text, nullable=False)
+    answers_json = db.Column(db.Text, default='{}')
+    score = db.Column(db.Float, default=0.0)
+\end{lstlisting}
+
+Thiết kế này giúp tách rõ ba tầng dữ liệu: đề gốc trong ngân hàng, bài được giao cho lớp và từng lượt làm của sinh viên.
+
+\placeholder{Hình 4.5: Giao diện ngân hàng đề thi}
+
+\subsection{Cài đặt làm bài và chấm điểm}
+
+Khi sinh viên bắt đầu làm bài, hệ thống tạo một bản ghi \texttt{AssignmentAttempt} để lưu phiên làm bài. Trong quá trình làm, đáp án được lưu vào \texttt{answers\_json}. Khi sinh viên nộp bài hoặc hết thời gian, hệ thống so sánh đáp án đã chọn với \texttt{answer\_key\_json}, tính số câu đúng và quy đổi sang thang điểm 10.
+
+\begin{lstlisting}[style=code, language=Python]
+def save_attempt_submission(assignment, attempt, student_id, answers):
+    answer_key = json.loads(attempt.answer_key_json or '[]')
+    normalized_answers = normalize_attempt_answers(answer_key, answers)
+    correct_count = 0
+
+    for idx, correct_letter in enumerate(answer_key):
+        selected = normalized_answers[str(idx)]
+        if selected and selected == correct_letter:
+            correct_count += 1
+
+    total = len(answer_key)
+    score = round((correct_count / total) * 10, 2) if total else 0
+    attempt.correct_count = correct_count
+    attempt.score = score
+    attempt.is_completed = True
+    db.session.commit()
+\end{lstlisting}
+
+Ngoài việc lưu điểm cho lượt làm, hệ thống còn cập nhật \texttt{Submission} để ghi nhận kết quả cuối cùng của sinh viên theo chính sách bài giao. Nếu giáo viên cho phép làm lại, kết quả cuối cùng có thể được chọn theo chính sách như lần mới nhất hoặc lần có điểm cao nhất.
+
+\placeholder{Hình 4.6: Giao diện làm bài của sinh viên}
+
+\subsection{Cài đặt xuất TeX/PDF}
+
+Chức năng xuất file được thiết kế theo hướng ưu tiên đơn giản cho người dùng. Khi xuất \texttt{.tex}, hệ thống ghi trực tiếp nội dung \LaTeX{} vào thư mục xuất đã cấu hình. Khi xuất PDF, hệ thống kiểm tra lệnh \texttt{pdflatex}; nếu máy chưa có MiKTeX hoặc \texttt{pdflatex}, ứng dụng hiển thị thông báo hướng dẫn cài đặt thay vì làm ứng dụng nặng hơn bằng cách đóng gói sẵn bộ biên dịch \LaTeX{}.
+
+\begin{lstlisting}[style=code, language=Python]
+def get_pdflatex_command():
+    configured = os.getenv('LATEX_ENGINE', 'pdflatex')
+    if shutil.which(configured):
+        return shutil.which(configured)
+
+    candidate = Path(os.getenv('LOCALAPPDATA', '')) / \
+        'Programs/MiKTeX/miktex/bin/x64/pdflatex.exe'
+    if candidate.is_file():
+        return str(candidate)
+    return None
+\end{lstlisting}
+
+Khi biên dịch PDF, hệ thống tạo thư mục tạm, ghi file \texttt{exam.tex}, copy file class \texttt{fami-exam.cls}, sau đó gọi \texttt{pdflatex}. Lệnh được chạy hai lượt để các thông tin phụ như tổng số trang hoặc mã đề được cập nhật đầy đủ.
+
+\begin{lstlisting}[style=code, language=Python]
+with tempfile.TemporaryDirectory() as tempdir:
+    write_file(tempdir, 'exam.tex', tex_content)
+    shutil.copy(BASE_DIR / 'fami-exam.cls', tempdir)
+
+    for _ in range(2):
+        process = run_pdflatex_command(
+            [pdflatex, '-interaction=nonstopmode',
+             '-halt-on-error', 'exam.tex'],
+            cwd=tempdir,
+            timeout=60
+        )
+\end{lstlisting}
+
+Trên Windows, tiến trình \texttt{pdflatex} được cấu hình chạy ẩn để tránh hiện cửa sổ console đen khi người dùng bấm nút xuất PDF.
+
+\subsection{Đóng gói ứng dụng}
+
+Ứng dụng được đóng gói bằng PyInstaller theo cấu hình \texttt{GiaiTichHUST.spec}. Bản build là dạng \texttt{onedir}, nghĩa là khi chuyển sang máy khác cần chuyển cả thư mục build, không chỉ riêng file \texttt{.exe}.
+
+\begin{lstlisting}[style=code]
+dist/GiaiTichHUST/GiaiTichHUST.exe
+\end{lstlisting}
+
+Trong bản đóng gói, launcher khởi động server Flask cục bộ bằng Waitress, sau đó mở giao diện bằng pywebview. Dữ liệu người dùng và file cấu hình được lưu trong thư mục riêng của ứng dụng tại:
+
+\begin{lstlisting}[style=code]
+%LOCALAPPDATA%/GiaiTichHUST
+\end{lstlisting}
+
+Để kiểm tra nhanh bản build, ứng dụng có chế độ self-test:
+
+\begin{lstlisting}[style=code]
+GiaiTichHUST.exe --self-test
+\end{lstlisting}
+
+Self-test giúp kiểm tra các thành phần quan trọng như import module, khởi tạo ứng dụng, tìm template/static assets và trạng thái các thư mục dữ liệu cần thiết.

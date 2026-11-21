@@ -1,0 +1,16 @@
+env/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.git/
+.gitignore
+dist/
+build/
+.codex_pdf_pages/
+outputs/
+tmp/
+*.aux
+*.log

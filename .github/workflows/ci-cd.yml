@@ -1,0 +1,103 @@
+name: GiaiTich HUST CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Lint & Automated Unit Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8 pytest
+
+      - name: Lint with flake8 (Fatal syntax check)
+        run: |
+          # Dừng pipeline nếu phát hiện lỗi cú pháp nghiêm trọng hoặc biến chưa khai báo
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics --exclude=env,tmp,.git,__pycache__,dist,build
+
+      - name: Run Unit Tests with Pytest
+        env:
+          DATABASE_URL: sqlite:///pytest.db
+          SECRET_KEY: ci-cd-testing-secret-key
+          SKIP_SCHEMA_BOOTSTRAP: "1"
+          DISABLE_ATTEMPT_SWEEPER: "1"
+        run: |
+          pytest tests/test_health_and_observability.py tests/test_packaging_setup.py tests/test_authentication.py -v
+
+  build-and-push:
+    name: Build & Package Docker Container
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract Docker metadata (Tags & Labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME || 'giaitich' }}/giaitich-app
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: ${{ env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != '' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  deploy:
+    name: Continuous Deployment (CD)
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+
+    steps:
+      - name: Deployment Notification & Verification
+        run: |
+          echo "======================================================="
+          echo "🚀 CI/CD PIPELINE THÀNH CÔNG VÀ SẴN SÀNG TRIỂN KHAI!"
+          echo "Image Tag: ${{ github.sha }}"
+          echo "Đã xác nhận kiểm thử và đóng gói Docker container."
+          echo "======================================================="
