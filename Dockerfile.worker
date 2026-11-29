@@ -1,0 +1,34 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    texlive-latex-base \
+    texlive-latex-recommended \
+    texlive-fonts-recommended \
+    texlive-pictures \
+    tex-gyre \
+    texlive-latex-extra \
+    texlive-lang-other \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.worker.txt .
+RUN pip install --no-cache-dir -r requirements.worker.txt
+
+# Chạy worker với quyền hạn tối thiểu (Non-root user)
+RUN useradd -m -u 1000 appuser && \
+    chown -R appuser:appuser /app
+
+COPY --chown=appuser:appuser latex_worker.py fami-exam.cls ./
+
+ENV PYTHONUNBUFFERED=1 \
+    LOG_FORMAT=json \
+    WORKER_HOST=0.0.0.0 \
+    WORKER_PORT=5001
+
+USER appuser
+
+EXPOSE 5001
+
+CMD ["gunicorn", "--workers", "1", "--threads", "2", "--timeout", "120", "--bind", "0.0.0.0:5001", "latex_worker:app"]

@@ -1,4 +1,54 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: giaitich-postgres
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-giaitich}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-giaitich_pass}
+      - POSTGRES_DB=${POSTGRES_DB:-giaitich_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-giaitich} -d $${POSTGRES_DB:-giaitich_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: giaitich-redis
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  latex-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: giaitich-latex-worker
+    environment:
+      - LOG_FORMAT=json
+      - WORKER_HOST=0.0.0.0
+      - WORKER_PORT=5001
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
   app:
     build: .
     container_name: giaitich-app
@@ -11,18 +61,28 @@ services:
       - FLASK_DEBUG=0
       - LOG_FORMAT=json
       - GIAITICH_EXPORT_DIR=/app/exports
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-giaitich}:${POSTGRES_PASSWORD:-giaitich_pass}@postgres:5432/${POSTGRES_DB:-giaitich_db}
+      - REDIS_URL=redis://redis:6379/0
+      - LATEX_WORKER_URL=http://latex-worker:5001
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/live"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
     volumes:
       - ./instance:/app/instance
       - ./exports:/app/exports
     networks:
       - giaitich-net
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      latex-worker:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:latest
@@ -40,6 +100,7 @@ services:
     restart: unless-stopped
     depends_on:
       - app
+      - latex-worker
       - alertmanager
 
   alertmanager:
@@ -98,6 +159,9 @@ services:
     depends_on:
       - prometheus
       - loki
+
+volumes:
+  postgres_data:
 
 networks:
   giaitich-net:

@@ -87,3 +87,84 @@ def test_alerts_webhook(client):
     assert data.get('success') is True
     assert data.get('received') == 1
 
+
+def test_latex_worker_endpoints_and_compile(monkeypatch):
+    """Test standalone decoupled latex_worker health and compile endpoints."""
+    import latex_worker
+
+    worker_client = latex_worker.app.test_client()
+
+    live = worker_client.get('/live')
+    assert live.status_code == 200
+    assert live.get_json()['service'] == 'latex-worker'
+
+    monkeypatch.setattr(latex_worker, 'get_pdflatex_command', lambda: '/usr/bin/pdflatex')
+    ready = worker_client.get('/ready')
+    assert ready.status_code == 200
+    assert ready.get_json()['ready'] is True
+
+    monkeypatch.setattr(
+        latex_worker,
+        'compile_pdf_locally',
+        lambda tex, timeout_seconds=60: (b'%PDF-1.4 mock', None, 200),
+    )
+    compiled = worker_client.post('/compile', json={'tex_content': r'\documentclass{fami-exam}\begin{document}Hi\end{document}'})
+    assert compiled.status_code == 200
+    assert compiled.data == b'%PDF-1.4 mock'
+
+
+def test_remote_latex_worker_delegation(app, monkeypatch):
+    """Test that compile_tex_pdf_bytes delegates to LATEX_WORKER_URL when set."""
+    import app as app_module
+
+    class FakeResp:
+        status_code = 200
+        content = b'%PDF-remote'
+
+    called = {}
+
+    def fake_post(url, json=None, timeout=None):
+        called['url'] = url
+        called['json'] = json
+        return FakeResp()
+
+    monkeypatch.setenv('LATEX_WORKER_URL', 'http://latex-worker:5001')
+    monkeypatch.setattr(app_module.http_requests, 'post', fake_post)
+
+    pdf_bytes, err = app_module.compile_tex_pdf_bytes('test tex', timeout_seconds=30)
+    assert err is None
+    assert pdf_bytes == b'%PDF-remote'
+    assert called['url'] == 'http://latex-worker:5001/compile'
+
+
+def test_redis_stateless_exam_cache(app, seeded_course, monkeypatch):
+    """Test that exam tex and draft use Redis when REDIS_URL is enabled."""
+    import app as app_module
+    from tests.conftest import login_as
+
+    fake_store = {}
+
+    class FakeRedis:
+        def setex(self, key, ttl, value):
+            fake_store[key] = value
+
+        def get(self, key):
+            return fake_store.get(key)
+
+    monkeypatch.setattr(app_module, 'get_redis_client', lambda: FakeRedis())
+
+    with app.test_request_context():
+        from flask_login import login_user
+        from models import User, db
+
+        teacher = db.session.get(User, seeded_course['teacher_id'])
+        login_user(teacher)
+        app_module.store_current_exam_tex('REMOTE_TEX_DATA')
+        app_module.store_random_exam_draft({'title': 'Stateless Draft'})
+
+        assert app_module.load_current_exam_tex() == 'REMOTE_TEX_DATA'
+        assert app_module.load_random_exam_draft() == {'title': 'Stateless Draft'}
+        assert f'giaitich:user:{teacher.id}:current_tex' in fake_store
+        assert f'giaitich:user:{teacher.id}:random_draft' in fake_store
+
+

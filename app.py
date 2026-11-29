@@ -48,6 +48,16 @@ import numpy as np
 import json
 from datetime import datetime, timedelta, timezone
 
+try:
+    import requests as http_requests
+except ImportError:
+    http_requests = None
+
+try:
+    import redis as redis_lib
+except ImportError:
+    redis_lib = None
+
 
 SOURCE_DIR = Path(__file__).resolve().parent
 BASE_DIR = Path(getattr(sys, '_MEIPASS', SOURCE_DIR)).resolve()
@@ -159,9 +169,10 @@ app.config['ATTEMPT_SWEEP_INTERVAL_SECONDS'] = max(
 )
 app.config['PDF_QUALITY_GATE'] = os.getenv('PDF_QUALITY_GATE', '1') == '1'
 
-DEFAULT_ADMIN_USERNAME = 'admin'
-DEFAULT_ADMIN_PASSWORD = 'hustoneloveonefuture'
+DEFAULT_ADMIN_USERNAME = os.getenv('DEFAULT_ADMIN_USERNAME', 'admin').strip().lower() or 'admin'
+DEFAULT_ADMIN_PASSWORD = os.getenv('DEFAULT_ADMIN_PASSWORD', 'hustoneloveonefuture')
 APP_VERSION = '0.9.0'
+EXAM_CACHE_TTL_SECONDS = int(os.getenv('EXAM_CACHE_TTL_SECONDS', str(24 * 3600)))
 
 try:
     from prometheus_flask_exporter import PrometheusMetrics
@@ -226,6 +237,54 @@ _submission_locks = {}
 _attempt_sweeper_guard = threading.Lock()
 _attempt_sweeper_started = False
 _attempt_sweeper_stop = threading.Event()
+_redis_client_lock = threading.Lock()
+_redis_client_cache = {'url': None, 'client': None}
+
+
+def get_redis_client():
+    """Return a shared Redis client when REDIS_URL is configured, else None."""
+    redis_url = str(app.config.get('REDIS_URL') or os.getenv('REDIS_URL', '')).strip()
+    if not redis_url or redis_lib is None:
+        return None
+    with _redis_client_lock:
+        if _redis_client_cache['url'] != redis_url or _redis_client_cache['client'] is None:
+            _redis_client_cache['url'] = redis_url
+            _redis_client_cache['client'] = redis_lib.Redis.from_url(
+                redis_url,
+                decode_responses=True,
+                socket_connect_timeout=2,
+                socket_timeout=2,
+            )
+        return _redis_client_cache['client']
+
+
+def get_latex_worker_url():
+    """Return configured remote LaTeX worker base URL, or empty string for local mode."""
+    configured = str(app.config.get('LATEX_WORKER_URL') or os.getenv('LATEX_WORKER_URL', '')).strip()
+    return configured.rstrip('/')
+
+
+def check_latex_worker_health():
+    """Check readiness of the remote latex-worker container."""
+    worker_url = get_latex_worker_url()
+    if not worker_url or http_requests is None:
+        return False, None
+    try:
+        resp = http_requests.get(f'{worker_url}/ready', timeout=2)
+        if resp.status_code == 200:
+            data = resp.json()
+            return bool(data.get('ready', True)), data.get('engine') or 'latex-worker'
+    except Exception as exc:
+        app.logger.warning(f'Khong the ket noi latex-worker tai {worker_url}: {exc}')
+    return False, None
+
+
+def is_latex_available():
+    """Check whether either remote latex-worker or local pdflatex is ready."""
+    if get_latex_worker_url():
+        ok, _engine = check_latex_worker_health()
+        return ok
+    return bool(get_pdflatex_command())
 
 
 def security_error(message, status=403):
@@ -298,6 +357,38 @@ def rate_limit(limit, window_seconds, key_prefix):
             if key_prefix in {'login', 'register'}:
                 identity = f'{identity}:{str(request.form.get("username") or "").strip().lower()}'
             key = f'{key_prefix}:{identity}'
+
+            redis_client = get_redis_client()
+            if redis_client is not None:
+                try:
+                    redis_key = f'giaitich:ratelimit:{key}'
+                    now_ts = time.time()
+                    cutoff_ts = now_ts - window_seconds
+                    pipe = redis_client.pipeline()
+                    pipe.zremrangebyscore(redis_key, 0, cutoff_ts)
+                    pipe.zcard(redis_key)
+                    results = pipe.execute()
+                    current_count = int(results[1] or 0)
+                    if current_count >= limit:
+                        oldest = redis_client.zrange(redis_key, 0, 0, withscores=True)
+                        oldest_ts = oldest[0][1] if oldest else now_ts
+                        retry_after = max(1, int(window_seconds - (now_ts - oldest_ts)))
+                        response = security_error(
+                            f'Bạn thao tác quá nhanh. Vui lòng thử lại sau {retry_after} giây.',
+                            429,
+                        )
+                        if isinstance(response, tuple):
+                            response[0].headers['Retry-After'] = str(retry_after)
+                        return response
+                    member = f'{now_ts}:{secrets.token_hex(4)}'
+                    pipe = redis_client.pipeline()
+                    pipe.zadd(redis_key, {member: now_ts})
+                    pipe.expire(redis_key, window_seconds + 5)
+                    pipe.execute()
+                    return func(*args, **kwargs)
+                except Exception as exc:
+                    app.logger.warning(f'Redis rate-limit fallback to memory: {exc}')
+
             now = time.monotonic()
             cutoff = now - window_seconds
 
@@ -383,19 +474,47 @@ def get_current_exam_output_dir():
     return Path(app.config.get('CURRENT_EXAM_DIR') or (INSTANCE_DIR / 'current_exams'))
 
 
+def _redis_set_user_state(suffix, value):
+    redis_client = get_redis_client()
+    if redis_client is None:
+        return False
+    try:
+        redis_client.setex(f'giaitich:user:{current_user.id}:{suffix}', EXAM_CACHE_TTL_SECONDS, value)
+        return True
+    except Exception as exc:
+        app.logger.warning(f'Khong the ghi state len Redis ({suffix}), fallback disk: {exc}')
+        return False
+
+
+def _redis_get_user_state(suffix):
+    redis_client = get_redis_client()
+    if redis_client is None:
+        return None
+    try:
+        return redis_client.get(f'giaitich:user:{current_user.id}:{suffix}')
+    except Exception as exc:
+        app.logger.warning(f'Khong the doc state tu Redis ({suffix}), fallback disk: {exc}')
+        return None
+
+
 def store_current_exam_tex(tex_content):
-    output_dir = get_current_exam_output_dir()
-    output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / f'user_{current_user.id}.tex'
-    temporary_path = output_dir / f'user_{current_user.id}.tmp'
-    temporary_path.write_text(str(tex_content or ''), encoding='utf-8')
-    temporary_path.replace(output_path)
+    text = str(tex_content or '')
+    if not _redis_set_user_state('current_tex', text):
+        output_dir = get_current_exam_output_dir()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        output_path = output_dir / f'user_{current_user.id}.tex'
+        temporary_path = output_dir / f'user_{current_user.id}.tmp'
+        temporary_path.write_text(text, encoding='utf-8')
+        temporary_path.replace(output_path)
     session.pop('current_exam_tex', None)
     session['current_exam_ready'] = True
     session.modified = True
 
 
 def load_current_exam_tex():
+    cached = _redis_get_user_state('current_tex')
+    if cached is not None:
+        return cached
     output_dir = get_current_exam_output_dir()
     output_path = output_dir / f'user_{current_user.id}.tex'
     if output_path.exists():
@@ -510,15 +629,25 @@ def export_file_payload(output_path):
 
 
 def store_random_exam_draft(draft):
+    serialized = json.dumps(draft, ensure_ascii=False)
+    if _redis_set_user_state('random_draft', serialized):
+        return
     output_dir = get_current_exam_output_dir()
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f'user_{current_user.id}_random.json'
     temporary_path = output_dir / f'user_{current_user.id}_random.tmp'
-    temporary_path.write_text(json.dumps(draft, ensure_ascii=False), encoding='utf-8')
+    temporary_path.write_text(serialized, encoding='utf-8')
     temporary_path.replace(output_path)
 
 
 def load_random_exam_draft():
+    cached = _redis_get_user_state('random_draft')
+    if cached is not None:
+        try:
+            draft = json.loads(cached)
+            return draft if isinstance(draft, dict) else None
+        except json.JSONDecodeError:
+            return None
     output_path = get_current_exam_output_dir() / f'user_{current_user.id}_random.json'
     if not output_path.exists():
         return None
@@ -3045,18 +3174,26 @@ def api_security_csrf_token():
     return jsonify({'success': True, 'csrf_token': get_csrf_token()})
 
 
+def get_latex_engine_status():
+    """Return (available, engine_name) checking remote worker first, then local pdflatex."""
+    if get_latex_worker_url():
+        return check_latex_worker_health()
+    command = get_pdflatex_command()
+    return bool(command), (Path(command).name if command else None)
+
+
 @app.route('/api/system/latex-status')
 @login_required
 def api_system_latex_status():
-    command = get_pdflatex_command()
+    available, engine_name = get_latex_engine_status()
     return jsonify({
         'success': True,
-        'available': bool(command),
-        'engine': Path(command).name if command else None,
+        'available': available,
+        'engine': engine_name,
         'download_url': 'https://miktex.org/download',
         'message': (
             'MiKTeX/pdflatex đã sẵn sàng để xuất PDF.'
-            if command else
+            if available else
             'Chưa tìm thấy MiKTeX/pdflatex. Bạn vẫn có thể xuất file TEX.'
         ),
     })
@@ -3076,7 +3213,8 @@ def health_live():
 def health_ready():
     checks = {
         'database': False,
-        'latex': False
+        'redis': 'skipped',
+        'latex': False,
     }
     try:
         db.session.execute(text('SELECT 1'))
@@ -3084,8 +3222,16 @@ def health_ready():
     except Exception as exc:
         app.logger.warning(f"Readiness check failed on database: {exc}")
 
-    checks['latex'] = bool(get_pdflatex_command())
-    is_ready = checks['database']
+    redis_client = get_redis_client()
+    if redis_client is not None:
+        try:
+            checks['redis'] = bool(redis_client.ping())
+        except Exception as exc:
+            app.logger.warning(f"Readiness check failed on redis: {exc}")
+            checks['redis'] = False
+
+    checks['latex'] = is_latex_available()
+    is_ready = checks['database'] and (checks['redis'] is not False)
     return jsonify({
         'status': 'ready' if is_ready else 'degraded',
         'ready': is_ready,
@@ -3249,8 +3395,12 @@ def admin_dashboard():
         status: [teacher for teacher in teachers if teacher.approval_status == status]
         for status in ('pending', 'approved', 'rejected')
     }
-    database_path = Path(db.engine.url.database).resolve() if db.engine.url.database else None
-    latex_command = get_pdflatex_command()
+    is_sqlite = db.engine.url.get_backend_name() == 'sqlite'
+    database_path = (
+        Path(db.engine.url.database).resolve()
+        if is_sqlite and db.engine.url.database else None
+    )
+    latex_available, latex_engine = get_latex_engine_status()
     backup_dir = (INSTANCE_DIR / 'backups').resolve()
     backup_files = sorted(
         backup_dir.glob('database_*.db'),
@@ -3260,8 +3410,8 @@ def admin_dashboard():
     system_info = {
         'version': APP_VERSION,
         'is_packaged': bool(getattr(sys, 'frozen', False)),
-        'latex_available': bool(latex_command),
-        'latex_engine': Path(latex_command).name if latex_command else '',
+        'latex_available': latex_available,
+        'latex_engine': latex_engine or '',
         'database_size_mb': round(database_path.stat().st_size / (1024 * 1024), 2)
         if database_path and database_path.exists() else 0,
         'data_directory': str(INSTANCE_DIR),
@@ -4021,7 +4171,7 @@ def evaluate_random_exam_draft(draft):
 
     pdf_status = 'disabled'
     if not issues and app.config.get('PDF_QUALITY_GATE', True):
-        if get_pdflatex_command():
+        if is_latex_available():
             pdf_status = 'passed'
             _pdf_bytes, compile_error = compile_tex_pdf_bytes(tex_content)
             if compile_error:
@@ -4185,7 +4335,55 @@ def run_pdflatex_command(args, cwd, timeout=None):
     )
 
 
+def compile_tex_via_worker(worker_url, tex_content, timeout_seconds=60):
+    """Delegate PDF compilation over HTTP to the decoupled latex-worker service."""
+    if http_requests is None:
+        return None, 'Thiếu thư viện requests để kết nối latex-worker.'
+
+    app.logger.info(f'Gui yeu cau bien dich PDF sang latex-worker ({worker_url})...')
+    compile_start = time.monotonic()
+    try:
+        resp = http_requests.post(
+            f'{worker_url}/compile',
+            json={'tex_content': tex_content, 'timeout_seconds': timeout_seconds},
+            timeout=timeout_seconds + 5,
+        )
+    except http_requests.Timeout:
+        app.logger.error(f'latex-worker timeout sau {timeout_seconds}s')
+        if PDF_COMPILATIONS_TOTAL:
+            PDF_COMPILATIONS_TOTAL.labels(status='timeout').inc()
+        return None, f'Biên dịch PDF vượt quá {timeout_seconds} giây.'
+    except Exception as exc:
+        app.logger.error(f'Khong the ket noi latex-worker: {exc}')
+        if PDF_COMPILATIONS_TOTAL:
+            PDF_COMPILATIONS_TOTAL.labels(status='error').inc()
+        return None, f'Không thể kết nối dịch vụ biên dịch PDF: {exc}'
+
+    compile_duration = time.monotonic() - compile_start
+    if PDF_COMPILATION_TIME:
+        PDF_COMPILATION_TIME.observe(compile_duration)
+
+    if resp.status_code != 200:
+        try:
+            err_msg = resp.json().get('error') or 'latex-worker không tạo được file PDF.'
+        except ValueError:
+            err_msg = resp.text or f'latex-worker trả về lỗi HTTP {resp.status_code}.'
+        app.logger.error(f'latex-worker tra ve loi ({resp.status_code}): {err_msg}')
+        if PDF_COMPILATIONS_TOTAL:
+            PDF_COMPILATIONS_TOTAL.labels(status='failed').inc()
+        return None, err_msg
+
+    if PDF_COMPILATIONS_TOTAL:
+        PDF_COMPILATIONS_TOTAL.labels(status='success').inc()
+    app.logger.info(f'Nhan PDF tu latex-worker thanh cong trong {compile_duration:.3f}s')
+    return resp.content, None
+
+
 def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
+    worker_url = get_latex_worker_url()
+    if worker_url:
+        return compile_tex_via_worker(worker_url, tex_content, timeout_seconds)
+
     with tempfile.TemporaryDirectory() as tempdir:
         tex_file_path = os.path.join(tempdir, 'exam.tex')
         pdf_file_path = os.path.join(tempdir, 'exam.pdf')
@@ -6278,7 +6476,7 @@ def custom_exam_generate_bulk():
 
     pdf_status = 'disabled'
     if not quality_issues and app.config.get('PDF_QUALITY_GATE', True):
-        if get_pdflatex_command():
+        if is_latex_available():
             pdf_status = 'passed'
             _pdf_bytes, compile_error = compile_tex_pdf_bytes(tex_content)
             if compile_error:

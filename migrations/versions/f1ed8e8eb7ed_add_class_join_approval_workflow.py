@@ -33,7 +33,12 @@ def upgrade():
     with op.batch_alter_table('class', schema=None) as batch_op:
         batch_op.add_column(sa.Column('join_policy', sa.String(length=20), nullable=True))
 
-    op.execute("UPDATE class SET join_policy = 'open' WHERE join_policy IS NULL")
+    class_table = sa.table('class', sa.column('join_policy', sa.String))
+    op.execute(
+        class_table.update()
+        .where(class_table.c.join_policy.is_(None))
+        .values(join_policy='open')
+    )
 
     with op.batch_alter_table('class', schema=None) as batch_op:
         batch_op.alter_column(

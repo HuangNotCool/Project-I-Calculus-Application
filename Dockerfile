@@ -2,15 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# Web container tách rời: không cài TeX Live (đã tách sang container latex-worker)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
-    texlive-latex-base \
-    texlive-latex-recommended \
-    texlive-fonts-recommended \
-    texlive-pictures \
-    tex-gyre \
-    texlive-latex-extra \
-    texlive-lang-other \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -34,4 +28,5 @@ USER appuser
 
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+# Production WSGI server (Gunicorn) với Graceful Shutdown hỗ trợ 12-Factor Disposability
+CMD ["gunicorn", "--workers", "1", "--threads", "4", "--timeout", "90", "--graceful-timeout", "30", "--bind", "0.0.0.0:5000", "app:app"]

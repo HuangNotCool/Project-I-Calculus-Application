@@ -19,7 +19,16 @@ def upgrade():
     with op.batch_alter_table('user', schema=None) as batch_op:
         batch_op.add_column(sa.Column('full_name', sa.String(length=150), nullable=True))
 
-    op.execute("UPDATE user SET full_name = username WHERE full_name IS NULL OR TRIM(full_name) = ''")
+    user_table = sa.table(
+        'user',
+        sa.column('full_name', sa.String),
+        sa.column('username', sa.String),
+    )
+    op.execute(
+        user_table.update()
+        .where(sa.or_(user_table.c.full_name.is_(None), sa.func.trim(user_table.c.full_name) == ''))
+        .values(full_name=user_table.c.username)
+    )
 
     with op.batch_alter_table('user', schema=None) as batch_op:
         batch_op.alter_column(
