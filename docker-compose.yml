@@ -2,6 +2,8 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: giaitich-postgres
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    mem_limit: 128m
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-giaitich}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-giaitich_pass}
@@ -20,7 +22,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: giaitich-redis
-    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 64m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -31,6 +34,7 @@ services:
     restart: unless-stopped
 
   latex-worker:
+    image: ${DOCKERHUB_USERNAME:-huangdayne}/giaitich-latex-worker:latest
     build:
       context: .
       dockerfile: Dockerfile.worker
@@ -50,6 +54,7 @@ services:
     restart: unless-stopped
 
   app:
+    image: ${DOCKERHUB_USERNAME:-huangdayne}/giaitich-app:latest
     build: .
     container_name: giaitich-app
     ports:
@@ -95,6 +100,9 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=3d'
+      - '--storage.tsdb.retention.size=256MB'
+    mem_limit: 192m
     networks:
       - giaitich-net
     restart: unless-stopped
