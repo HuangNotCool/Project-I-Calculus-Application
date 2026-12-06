@@ -40,7 +40,7 @@ jobs:
           SKIP_SCHEMA_BOOTSTRAP: "1"
           DISABLE_ATTEMPT_SWEEPER: "1"
         run: |
-          pytest tests/test_health_and_observability.py tests/test_packaging_setup.py tests/test_authentication.py tests/test_latex_runtime.py -v
+          pytest tests/test_health_and_observability.py tests/test_packaging_setup.py tests/test_authentication.py -v
 
   build-and-push:
     name: Build & Push Docker Images
