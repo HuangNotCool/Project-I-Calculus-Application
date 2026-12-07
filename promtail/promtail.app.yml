@@ -17,3 +17,14 @@ scrape_configs:
           job: giaitich_app
           service: flask_web
           __path__: /var/log/app/application.log
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: timestamp
+            level: level
+            logger: logger
+      - labels:
+          level:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano

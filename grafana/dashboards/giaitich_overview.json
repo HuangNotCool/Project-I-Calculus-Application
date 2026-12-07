@@ -410,22 +410,25 @@
             "type": "loki",
             "uid": "Loki"
           },
+          "direction": "backward",
           "editorMode": "code",
           "expr": "{job=\"giaitich_app\"}",
+          "maxLines": 100,
           "queryType": "range",
           "refId": "A"
         }
       ],
       "options": {
+        "showTime": true,
         "showLabels": false,
         "wrapLogMessage": true,
         "enableLogDetails": true,
         "sortOrder": "Descending",
-        "dedupStrategy": "none"
+        "dedupStrategy": "exact"
       }
     }
   ],
-  "refresh": "5s",
+  "refresh": "15s",
   "schemaVersion": 38,
   "style": "dark",
   "tags": ["giaitich", "devops", "observability"],
@@ -437,6 +440,7 @@
     "refresh_intervals": [
       "5s",
       "10s",
+      "15s",
       "30s",
       "1m",
       "5m"
@@ -445,5 +449,5 @@
   "timezone": "browser",
   "title": "Giải Tích HUST - Giám sát Hệ thống & Nghiệp vụ",
   "uid": "giaitich-overview",
-  "version": 5
+  "version": 6
 }
