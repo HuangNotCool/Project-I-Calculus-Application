@@ -144,8 +144,8 @@ jobs:
             set -e
             cd ~/Project-I-Calculus-Application
             git pull origin main
-            DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME' docker compose pull app latex-worker
-            DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME' docker compose up -d --no-build --remove-orphans
+            DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME' docker compose -f docker-compose.app.yml pull app latex-worker
+            DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME' docker compose -f docker-compose.app.yml up -d --no-build --remove-orphans
             docker image prune -f
             sleep 5
             curl -fsS http://localhost:5000/ready

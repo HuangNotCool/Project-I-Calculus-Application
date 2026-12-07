@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  group_by: ['alertname', 'severity']
+  group_wait: 5s
+  group_interval: 5s
+  repeat_interval: 30m
+  receiver: 'webhook_receiver'
+
+receivers:
+  - name: 'webhook_receiver'
+    webhook_configs:
+      - url: 'http://giaitichhust.indonesiacentral.cloudapp.azure.com/api/alerts/webhook'
+        send_resolved: true

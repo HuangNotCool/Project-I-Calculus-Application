@@ -1,0 +1,134 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: giaitich-postgres
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    mem_limit: 128m
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-giaitich}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-giaitich_pass}
+      - POSTGRES_DB=${POSTGRES_DB:-giaitich_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-giaitich} -d $${POSTGRES_DB:-giaitich_db}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: giaitich-redis
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  latex-worker:
+    image: ${DOCKERHUB_USERNAME:-huangdayne}/giaitich-latex-worker:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: giaitich-latex-worker
+    ports:
+      - "5001:5001"
+    environment:
+      - LOG_FORMAT=json
+      - WORKER_HOST=0.0.0.0
+      - WORKER_PORT=5001
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  app:
+    image: ${DOCKERHUB_USERNAME:-huangdayne}/giaitich-app:latest
+    build: .
+    container_name: giaitich-app
+    ports:
+      - "80:5000"
+      - "5000:5000"
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=5000
+      - FLASK_DEBUG=0
+      - LOG_FORMAT=json
+      - GIAITICH_EXPORT_DIR=/app/exports
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-giaitich}:${POSTGRES_PASSWORD:-giaitich_pass}@postgres:5432/${POSTGRES_DB:-giaitich_db}
+      - REDIS_URL=redis://redis:6379/0
+      - LATEX_WORKER_URL=http://latex-worker:5001
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ./instance:/app/instance
+      - ./exports:/app/exports
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      latex-worker:
+        condition: service_healthy
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: giaitich-node-exporter
+    mem_limit: 32m
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: giaitich-promtail
+    mem_limit: 64m
+    environment:
+      - LOKI_URL=${LOKI_URL:-http://70.153.72.17:3100/loki/api/v1/push}
+    volumes:
+      - ./instance:/var/log/app:ro
+      - ./promtail/promtail.app.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
+    networks:
+      - giaitich-net
+    restart: unless-stopped
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:
+
+networks:
+  giaitich-net:
+    driver: bridge
