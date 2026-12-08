@@ -7,7 +7,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Cảnh báo: Dịch vụ {{ $labels.instance }} ngừng hoạt động"
+          summary: "Cảnh báo: Dịch vụ {{ $labels.job }} ({{ $labels.instance }}) ngừng hoạt động"
           description: "Container máy chủ không phản hồi trong hơn 30 giây."
 
       - alert: HighLatexCompileTime
@@ -27,3 +27,21 @@ groups:
         annotations:
           summary: "Cảnh báo: Phát hiện lỗi nội bộ máy chủ HTTP 5xx"
           description: "Hệ thống web đang phát sinh mã lỗi 500, cần kiểm tra nhật ký lỗi ngay lập tức."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cảnh báo: Tải CPU máy chủ vượt ngưỡng 80%"
+          description: "CPU máy chủ {{ $labels.instance }} đang đạt {{ $value | printf \"%.1f\" }}% liên tục trong 30 giây."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cảnh báo: Bộ nhớ RAM máy chủ vượt ngưỡng 85%"
+          description: "RAM khả dụng của máy chủ {{ $labels.instance }} xuống thấp, mức sử dụng đạt {{ $value | printf \"%.1f\" }}%."

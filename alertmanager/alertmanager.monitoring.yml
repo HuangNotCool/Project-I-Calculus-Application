@@ -4,12 +4,25 @@ global:
 route:
   group_by: ['alertname', 'severity']
   group_wait: 5s
-  group_interval: 5s
+  group_interval: 10s
   repeat_interval: 30m
-  receiver: 'webhook_receiver'
+  receiver: 'telegram_and_webhook'
 
 receivers:
-  - name: 'webhook_receiver'
+  - name: 'telegram_and_webhook'
     webhook_configs:
       - url: 'http://giaitichhust.indonesiacentral.cloudapp.azure.com/api/alerts/webhook'
         send_resolved: true
+    telegram_configs:
+      - bot_token_file: '/etc/alertmanager/telegram_bot_token'
+        chat_id: 8592813873
+        parse_mode: 'HTML'
+        send_resolved: true
+        message: |
+          {{ if eq .Status "firing" }}🚨 <b>[CẢNH BÁO SỰ CỐ - FIRING]</b>{{ else }}✅ <b>[ĐÃ KHẮC PHỤC - RESOLVED]</b>{{ end }}
+          <b>Hệ thống:</b> Giải Tích HUST (Azure)
+          {{ range .Alerts }}
+          • <b>Quy tắc:</b> {{ .Labels.alertname }} ({{ .Labels.severity }})
+          • <b>Tóm tắt:</b> {{ .Annotations.summary }}
+          • <b>Chi tiết:</b> {{ .Annotations.description }}
+          {{ end }}

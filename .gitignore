@@ -13,3 +13,4 @@ venv/
 tmp/
 outputs/
 env/
+alertmanager/telegram_bot_token

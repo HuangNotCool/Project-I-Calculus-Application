@@ -28,6 +28,7 @@ services:
       - "9093:9093"
     volumes:
       - ./alertmanager/alertmanager.monitoring.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/telegram_bot_token:/etc/alertmanager/telegram_bot_token:ro
     command:
       - '--config.file=/etc/alertmanager/alertmanager.yml'
       - '--storage.path=/alertmanager'
