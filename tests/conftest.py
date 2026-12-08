@@ -35,6 +35,7 @@ def app():
         PDF_QUALITY_GATE=False
     )
     app_module._rate_limit_events.clear()
+    app_module._feature_flags_overrides.clear()
     with app_module.app.app_context():
         db.drop_all()
         db.create_all()

@@ -168,3 +168,146 @@ def test_redis_stateless_exam_cache(app, seeded_course, monkeypatch):
         assert f'giaitich:user:{teacher.id}:random_draft' in fake_store
 
 
+def test_feature_flags_admin_api_and_permissions(app, client, seeded_course):
+    """Test admin GET/POST /api/admin/feature-flags, validation, and RBAC."""
+    from werkzeug.security import generate_password_hash
+    from models import User, db
+    from tests.conftest import csrf_headers, login_as
+
+    with app.app_context():
+        admin = User(
+            username='flagadmin',
+            full_name='Admin Feature Flags',
+            password=generate_password_hash('AdminPass123!'),
+            role='admin',
+            approval_status='approved',
+        )
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+
+    # Non-admin (teacher) must be blocked with 403
+    login_as(client, seeded_course['teacher_id'])
+    denied = client.get('/api/admin/feature-flags')
+    assert denied.status_code == 403
+
+    # Admin can inspect and toggle flags dynamically
+    login_as(client, admin_id)
+    dashboard = client.get('/admin-dashboard')
+    assert dashboard.status_code == 200
+    assert 'Feature Flags' in dashboard.get_data(as_text=True)
+
+    initial = client.get('/api/admin/feature-flags')
+    assert initial.status_code == 200
+    initial_data = initial.get_json()
+    assert initial_data['success'] is True
+    assert initial_data['flags']['pdf_export_enabled'] is True
+    assert initial_data['flags']['random_exam_enabled'] is True
+    assert initial_data['flags']['registration_enabled'] is True
+
+    # Invalid flag name -> 400
+    bad_flag = client.post(
+        '/api/admin/feature-flags',
+        json={'flag': 'unknown_flag', 'enabled': False},
+        headers=csrf_headers(),
+    )
+    assert bad_flag.status_code == 400
+
+    # Non-boolean value -> 400
+    bad_val = client.post(
+        '/api/admin/feature-flags',
+        json={'flag': 'pdf_export_enabled', 'enabled': 'nope'},
+        headers=csrf_headers(),
+    )
+    assert bad_val.status_code == 400
+
+    # Valid toggle off -> 200 and persisted
+    toggled = client.post(
+        '/api/admin/feature-flags',
+        json={'flag': 'pdf_export_enabled', 'enabled': False},
+        headers=csrf_headers(),
+    )
+    assert toggled.status_code == 200
+    toggled_data = toggled.get_json()
+    assert toggled_data['success'] is True
+    assert toggled_data['enabled'] is False
+    assert toggled_data['flags']['pdf_export_enabled'] is False
+
+
+def test_feature_flags_runtime_enforcement(app, client, seeded_course):
+    """Test that toggling flags immediately blocks/restores routes without restart."""
+    import app as app_module
+    from tests.conftest import csrf_headers, login_as
+
+    # 1. Registration flag
+    assert client.get('/register').status_code == 200
+    app_module.set_feature_flag('registration_enabled', False, actor='pytest')
+    blocked_reg = client.get('/register')
+    assert blocked_reg.status_code == 503
+    app_module.set_feature_flag('registration_enabled', True, actor='pytest')
+    assert client.get('/register').status_code == 200
+
+    # 2. Random exam generation flag
+    login_as(client, seeded_course['teacher_id'])
+    app_module.set_feature_flag('random_exam_enabled', False, actor='pytest')
+    blocked_gen = client.post(
+        '/api/generate-exam',
+        data={'exam_title': 'Test', 'difficulty': 'easy', 'quantity': '2'},
+        headers=csrf_headers(),
+    )
+    assert blocked_gen.status_code == 503
+    assert blocked_gen.get_json()['success'] is False
+
+    # 3. PDF export flag (blocks PDF while keeping .tex export working)
+    with app.test_request_context():
+        from flask_login import login_user
+        from models import User, db
+
+        teacher = db.session.get(User, seeded_course['teacher_id'])
+        login_user(teacher)
+        app_module.store_current_exam_tex(r'\documentclass{article}\begin{document}Test\end{document}')
+
+    app_module.set_feature_flag('pdf_export_enabled', False, actor='pytest')
+    blocked_pdf_api = client.post('/api/export/current/pdf', headers=csrf_headers())
+    assert blocked_pdf_api.status_code == 503
+    assert blocked_pdf_api.get_json()['success'] is False
+
+    blocked_pdf_dl = client.get('/download/pdf', follow_redirects=False)
+    assert blocked_pdf_dl.status_code == 302
+
+    tex_still_works = client.post('/api/export/current/tex', headers=csrf_headers())
+    assert tex_still_works.status_code == 200
+    assert tex_still_works.get_json()['success'] is True
+
+
+def test_feature_flags_redis_persistence(app, monkeypatch):
+    """Test that dynamic feature flags store and read state from Redis hash."""
+    import app as app_module
+
+    fake_hashes = {}
+
+    class FakeRedisHash:
+        def ping(self):
+            return True
+
+        def hset(self, key, field, value):
+            fake_hashes.setdefault(key, {})[field] = value
+
+        def hgetall(self, key):
+            return dict(fake_hashes.get(key, {}))
+
+    monkeypatch.setattr(app_module, 'get_redis_client', lambda: FakeRedisHash())
+
+    assert app_module.get_feature_flag_storage_mode() == 'redis'
+    assert app_module.is_feature_enabled('pdf_export_enabled') is True
+
+    app_module.set_feature_flag('pdf_export_enabled', False, actor='admin')
+    assert fake_hashes[app_module.FEATURE_FLAG_REDIS_KEY]['pdf_export_enabled'] == '0'
+    assert app_module.is_feature_enabled('pdf_export_enabled') is False
+
+    app_module.set_feature_flag('pdf_export_enabled', True, actor='admin')
+    assert fake_hashes[app_module.FEATURE_FLAG_REDIS_KEY]['pdf_export_enabled'] == '1'
+    assert app_module.is_feature_enabled('pdf_export_enabled') is True
+
+
+

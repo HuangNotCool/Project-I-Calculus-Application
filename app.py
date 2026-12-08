@@ -258,6 +258,121 @@ def get_redis_client():
         return _redis_client_cache['client']
 
 
+FEATURE_FLAG_REDIS_KEY = 'giaitich:feature_flags'
+FEATURE_FLAG_DEFINITIONS = {
+    'pdf_export_enabled': {
+        'default': True,
+        'label': 'Xuất file PDF (LaTeX Worker)',
+        'description': 'Cho phép biên dịch và tải xuống đề thi dạng PDF qua LaTeX Worker.',
+    },
+    'random_exam_enabled': {
+        'default': True,
+        'label': 'Sinh đề ngẫu nhiên (SymPy)',
+        'description': 'Cho phép giảng viên sinh đề thi ngẫu nhiên bằng động cơ toán học SymPy.',
+    },
+    'registration_enabled': {
+        'default': True,
+        'label': 'Đăng ký tài khoản mới',
+        'description': 'Cho phép sinh viên và giảng viên mới tạo tài khoản trên hệ thống.',
+    },
+}
+_feature_flags_lock = threading.Lock()
+_feature_flags_overrides = {}
+
+
+def _coerce_flag_bool(value, default=True):
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    raw = str(value).strip().lower()
+    if raw in {'1', 'true', 'yes', 'on'}:
+        return True
+    if raw in {'0', 'false', 'no', 'off'}:
+        return False
+    return default
+
+
+def get_feature_flag_storage_mode():
+    """Return 'redis' if Redis client is configured and reachable, else 'memory'."""
+    redis_client = get_redis_client()
+    if redis_client is None:
+        return 'memory'
+    try:
+        if hasattr(redis_client, 'ping'):
+            redis_client.ping()
+        return 'redis'
+    except Exception:
+        return 'memory'
+
+
+def get_feature_flags():
+    """Return current runtime feature flags from Redis (or in-memory fallback)."""
+    flags = {
+        name: bool(meta['default'])
+        for name, meta in FEATURE_FLAG_DEFINITIONS.items()
+    }
+    redis_client = get_redis_client()
+    if redis_client is not None:
+        try:
+            raw_flags = redis_client.hgetall(FEATURE_FLAG_REDIS_KEY) or {}
+            for name, value in raw_flags.items():
+                if name in flags:
+                    flags[name] = _coerce_flag_bool(value, default=flags[name])
+            return flags
+        except Exception as exc:
+            app.logger.warning(f'Khong the doc feature flags tu Redis, dung bo nho cuc bo: {exc}')
+
+    with _feature_flags_lock:
+        for name, value in _feature_flags_overrides.items():
+            if name in flags:
+                flags[name] = bool(value)
+    return flags
+
+
+def is_feature_enabled(flag_name):
+    """Check whether a named dynamic feature flag is currently enabled."""
+    default_val = bool(FEATURE_FLAG_DEFINITIONS.get(flag_name, {}).get('default', True))
+    return bool(get_feature_flags().get(flag_name, default_val))
+
+
+def get_feature_flags_metadata():
+    """Return UI-friendly list of all dynamic feature flags and their live states."""
+    flags = get_feature_flags()
+    return [
+        {
+            'name': name,
+            'enabled': bool(flags.get(name, meta['default'])),
+            'label': meta['label'],
+            'description': meta['description'],
+        }
+        for name, meta in FEATURE_FLAG_DEFINITIONS.items()
+    ]
+
+
+def set_feature_flag(flag_name, enabled, actor='system'):
+    """Toggle a dynamic feature flag at runtime without restarting the app."""
+    if flag_name not in FEATURE_FLAG_DEFINITIONS:
+        raise ValueError(f'Feature flag không hợp lệ: {flag_name}')
+    bool_value = bool(enabled)
+    with _feature_flags_lock:
+        _feature_flags_overrides[flag_name] = bool_value
+
+    storage = 'memory'
+    redis_client = get_redis_client()
+    if redis_client is not None:
+        try:
+            redis_client.hset(FEATURE_FLAG_REDIS_KEY, flag_name, '1' if bool_value else '0')
+            storage = 'redis'
+        except Exception as exc:
+            app.logger.warning(f'Khong the luu feature flag {flag_name} vao Redis: {exc}')
+
+    app.logger.info(
+        f'Feature flag updated: {flag_name}={bool_value} (storage={storage}, actor={actor})'
+    )
+    return bool_value
+
+
 def get_latex_worker_url():
     """Return configured remote LaTeX worker base URL, or empty string for local mode."""
     configured = str(app.config.get('LATEX_WORKER_URL') or os.getenv('LATEX_WORKER_URL', '')).strip()
@@ -3268,6 +3383,10 @@ def register():
     if current_user.is_authenticated:
         return redirect(dashboard_url_for(current_user))
 
+    if not is_feature_enabled('registration_enabled'):
+        flash('Tính năng đăng ký tài khoản mới đang tạm tắt để bảo trì. Vui lòng quay lại sau.', 'warning')
+        return render_template('login.html'), 503
+
     form_data = {
         'role': 'student',
         'full_name': '',
@@ -3422,7 +3541,49 @@ def admin_dashboard():
         'admin_dashboard.html',
         grouped_teachers=grouped_teachers,
         system_info=system_info,
+        feature_flags=get_feature_flags_metadata(),
+        feature_flag_storage=get_feature_flag_storage_mode(),
     )
+
+
+@app.route('/api/admin/feature-flags', methods=['GET', 'POST'])
+@role_required('admin')
+def api_admin_feature_flags():
+    if request.method == 'GET':
+        return jsonify({
+            'success': True,
+            'flags': get_feature_flags(),
+            'items': get_feature_flags_metadata(),
+            'storage': get_feature_flag_storage_mode(),
+        })
+
+    payload = request.get_json(silent=True) or {}
+    flag_name = str(payload.get('flag') or '').strip()
+    if flag_name not in FEATURE_FLAG_DEFINITIONS:
+        return jsonify({
+            'success': False,
+            'message': f'Feature flag không tồn tại: {flag_name or "(trống)"}',
+        }), 400
+
+    raw_enabled = payload.get('enabled')
+    if not isinstance(raw_enabled, bool):
+        return jsonify({
+            'success': False,
+            'message': 'Giá trị trạng thái (enabled) phải là true hoặc false.',
+        }), 400
+
+    new_value = set_feature_flag(flag_name, raw_enabled, actor=current_user.username)
+    label = FEATURE_FLAG_DEFINITIONS[flag_name]['label']
+    status_text = 'đã BẬT' if new_value else 'đã TẮT'
+    return jsonify({
+        'success': True,
+        'flag': flag_name,
+        'enabled': new_value,
+        'flags': get_feature_flags(),
+        'items': get_feature_flags_metadata(),
+        'storage': get_feature_flag_storage_mode(),
+        'message': f'Tính năng "{label}" {status_text} ngay lập tức.',
+    })
 
 
 @app.route('/admin/teachers/<int:user_id>/<action>', methods=['POST'])
@@ -3789,6 +3950,12 @@ def combine_random_exam_tex(rendered_variants):
 @app.route('/api/generate-exam', methods=['POST'])
 @role_required('teacher')
 def api_generate_exam():
+    if not is_feature_enabled('random_exam_enabled'):
+        return jsonify({
+            'success': False,
+            'message': 'Tính năng sinh đề ngẫu nhiên đang tạm tắt để bảo trì. Vui lòng thử lại sau.',
+        }), 503
+
     title = str(request.form.get('exam_title') or 'Đề thi Giải tích I').strip()
     difficulty = str(request.form.get('difficulty') or 'medium').strip().lower()
     use_matrix = parse_bool(request.form.get('use_matrix'))
@@ -4442,6 +4609,10 @@ def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
 @app.route('/download/pdf')
 @login_required
 def download_pdf():
+    if not is_feature_enabled('pdf_export_enabled'):
+        flash('Tính năng xuất file PDF đang tạm tắt để bảo trì. Bạn vẫn có thể tải file .tex.', 'warning')
+        return redirect(url_for('teacher_dashboard'))
+
     tex_content = load_current_exam_tex()
     if not tex_content:
         flash('Không tìm thấy đề thi. Vui lòng tạo lại.', 'danger')
@@ -5105,6 +5276,12 @@ def get_exam_bank_variant(item, variant_index):
 
 
 def save_export_response(tex_content, filename, file_format):
+    if file_format == 'pdf' and not is_feature_enabled('pdf_export_enabled'):
+        return jsonify({
+            'success': False,
+            'message': 'Tính năng xuất file PDF đang tạm tắt để bảo trì. Bạn vẫn có thể xuất file .tex.',
+        }), 503
+
     try:
         if file_format == 'tex':
             output_path = save_tex_to_export_dir(tex_content, filename)
@@ -5223,6 +5400,10 @@ def send_tex_download(tex_content, filename):
 
 
 def send_pdf_download(tex_content, filename):
+    if not is_feature_enabled('pdf_export_enabled'):
+        flash('Tính năng xuất file PDF đang tạm tắt để bảo trì. Bạn vẫn có thể tải file .tex.', 'warning')
+        return redirect(url_for('teacher_dashboard'))
+
     pdf_bytes, compile_error = compile_tex_pdf_bytes(tex_content)
     if compile_error:
         flash(f'Không xuất được PDF: {compile_error}', 'danger')

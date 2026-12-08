@@ -101,6 +101,59 @@
         {% endfor %}
     </div>
 
+    <section class="mt-5 pt-4 border-top" id="featureFlagsSection">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h3 class="h5 fw-bold mb-1">
+                    <i class="fa-solid fa-toggle-on me-2 text-success"></i>Feature Flags (Bật/Tắt tính năng động)
+                </h3>
+                <p class="text-muted mb-0">
+                    Thay đổi trạng thái tính năng ngay lúc đang chạy (runtime) không cần build hay khởi động lại server.
+                </p>
+            </div>
+            <span class="badge rounded-pill px-3 py-2 {{ 'text-bg-success' if feature_flag_storage == 'redis' else 'text-bg-secondary' }}">
+                <i class="fa-solid fa-bolt me-1"></i>
+                {{ 'Lưu trữ: Redis (Realtime)' if feature_flag_storage == 'redis' else 'Lưu trữ: Bộ nhớ cục bộ' }}
+            </span>
+        </div>
+
+        <div id="featureFlagFeedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+
+        <div class="bg-body shadow-sm rounded-2 overflow-hidden">
+            <div class="list-group list-group-flush">
+                {% for flag in feature_flags %}
+                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-3 bg-body">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-semibold">{{ flag.label }}</span>
+                            <span
+                                class="badge {{ 'text-bg-success' if flag.enabled else 'text-bg-secondary' }}"
+                                id="flagBadge-{{ flag.name }}">
+                                {{ 'Đang bật' if flag.enabled else 'Đang tắt' }}
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            {{ flag.description }}
+                            <code class="ms-1">{{ flag.name }}</code>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input
+                            class="form-check-input feature-flag-toggle"
+                            type="checkbox"
+                            role="switch"
+                            style="width: 3rem; height: 1.5rem; cursor: pointer;"
+                            id="flagToggle-{{ flag.name }}"
+                            data-flag-name="{{ flag.name }}"
+                            {{ 'checked' if flag.enabled else '' }}
+                            aria-label="Bật hoặc tắt {{ flag.label }}">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
     <section class="mt-5 pt-4 border-top">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
@@ -157,4 +210,56 @@
         </div>
     </section>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    const feedbackEl = document.getElementById('featureFlagFeedback');
+
+    function showFeedback(message, type) {
+        if (!feedbackEl) return;
+        feedbackEl.className = `alert alert-${type} py-2 px-3 small mb-3`;
+        feedbackEl.textContent = message;
+    }
+
+    function updateBadge(flagName, enabled) {
+        const badge = document.getElementById(`flagBadge-${flagName}`);
+        if (!badge) return;
+        badge.className = enabled ? 'badge text-bg-success' : 'badge text-bg-secondary';
+        badge.textContent = enabled ? 'Đang bật' : 'Đang tắt';
+    }
+
+    document.querySelectorAll('.feature-flag-toggle').forEach((toggle) => {
+        toggle.addEventListener('change', async () => {
+            const flagName = toggle.dataset.flagName;
+            const targetState = toggle.checked;
+            toggle.disabled = true;
+
+            try {
+                const response = await fetch('/api/admin/feature-flags', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken,
+                    },
+                    body: JSON.stringify({ flag: flagName, enabled: targetState }),
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Không thể cập nhật feature flag.');
+                }
+                updateBadge(flagName, data.enabled);
+                showFeedback(data.message || 'Đã cập nhật cấu hình tính năng.', 'success');
+            } catch (error) {
+                toggle.checked = !targetState;
+                updateBadge(flagName, !targetState);
+                showFeedback(error.message || 'Lỗi kết nối máy chủ.', 'danger');
+            } finally {
+                toggle.disabled = false;
+            }
+        });
+    });
+});
+</script>
 {% endblock %}
