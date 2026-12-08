@@ -310,4 +310,35 @@ def test_feature_flags_redis_persistence(app, monkeypatch):
     assert app_module.is_feature_enabled('pdf_export_enabled') is True
 
 
+def test_simulate_metrics_collector_and_cli():
+    """Test upgraded simulate.py v2 MetricsCollector, percentiles, and CLI parser."""
+    import simulate
+
+    assert simulate.percentile([10.0, 20.0, 30.0, 40.0, 50.0], 50) == 30.0
+    assert simulate.percentile([10.0, 20.0, 30.0, 40.0, 50.0], 95) == 48.0
+
+    collector = simulate.MetricsCollector()
+    collector.record('web_public', '/', 200, 12.5, True)
+    collector.record('web_public', '/login', 200, 25.0, True)
+    collector.record('error_404', '/missing', 404, 8.0, True)
+    collector.record('sympy_easy', '/api/generate-exam', 503, 40.0, False)
+
+    summary = collector.summarize(elapsed_seconds=2.0)
+    assert summary['total_requests'] == 4
+    assert summary['ok_requests'] == 3
+    assert summary['success_rate_pct'] == 75.0
+    assert summary['throughput_rps'] == 2.0
+    assert summary['status_codes'] == {'200': 2, '404': 1, '503': 1}
+    assert 'web_public' in summary['by_category']
+    assert summary['by_category']['web_public']['count'] == 2
+
+    parser = simulate.build_arg_parser()
+    args = parser.parse_args(['--azure', '--mode', 'load', '--workers', '6', '--duration', '45'])
+    assert args.azure is True
+    assert args.mode == 'load'
+    assert args.workers == 6
+    assert args.duration == 45
+
+
+
 
