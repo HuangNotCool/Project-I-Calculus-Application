@@ -531,7 +531,7 @@ class RealAppTrigger:
         print(f"    [{'OK' if all_ok else 'FAIL'}] Kiểm thử Feature Flags runtime hoàn tất!")
         return all_ok
 
-    def run_concurrent_load(self, workers=4, duration_seconds=30, include_pdf=True):
+    def run_concurrent_load(self, workers=4, duration_seconds=30, include_pdf=True, stop_event=None):
         """Chạy giả lập đa luồng có kiểm soát (an toàn cho VM Azure B2ats_v2)."""
         workers = max(1, min(int(workers), 12))
         duration_seconds = max(5, int(duration_seconds))
@@ -541,7 +541,7 @@ class RealAppTrigger:
         )
 
         # Đảm bảo đã có ít nhất 1 đề thi được sinh trước khi các worker gọi PDF
-        if self.is_logged_in:
+        if self.is_logged_in and not (stop_event and stop_event.is_set()):
             self.trigger_sympy_exam(difficulty='easy', quantity=3, verbose=False)
 
         stop_time = time.monotonic() + duration_seconds
@@ -552,7 +552,7 @@ class RealAppTrigger:
             local_client = self.clone_session()
             public_pages = ['/', '/login', '/help', '/live', '/ready']
             iteration = 0
-            while time.monotonic() < stop_time:
+            while time.monotonic() < stop_time and not (stop_event and stop_event.is_set()):
                 iteration += 1
                 roll = random.random()
                 if roll < 0.62:
@@ -575,13 +575,20 @@ class RealAppTrigger:
                 else:
                     bad_path = f'/load-probe-404-{worker_idx}-{iteration}'
                     local_client._request(bad_path, category='error_404', expect_statuses=(404,))
-                time.sleep(random.uniform(0.15, 0.45))
+                sleep_step = random.uniform(0.15, 0.45)
+                if stop_event is not None:
+                    stop_event.wait(sleep_step)
+                else:
+                    time.sleep(sleep_step)
 
         with ThreadPoolExecutor(max_workers=workers) as executor:
             futures = [executor.submit(worker_loop, idx) for idx in range(workers)]
             for future in as_completed(futures):
                 future.result()
-        print('    [OK] Hoàn tất phiên chạy tải đa luồng!')
+        if stop_event and stop_event.is_set():
+            print('    [!] Đã dừng sớm phiên chạy tải theo yêu cầu người dùng.')
+        else:
+            print('    [OK] Hoàn tất phiên chạy tải đa luồng!')
 
 
 def build_arg_parser():
