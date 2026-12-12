@@ -93,7 +93,7 @@ def test_footer_uses_compact_project_label_and_sticky_layout(client):
     page = client.get('/')
     stylesheet = client.get('/static/css/style.css')
 
-    assert '2026 Đồ án I - Toán Tin K68'.encode() in page.data
+    assert '2026 Đồ án II - Toán Tin K68'.encode() in page.data
     assert 'Hệ thống Ôn tập Giải tích Bách Khoa'.encode() not in page.data
     assert b'min-height: 100vh' in stylesheet.data
     assert b'flex-direction: column' in stylesheet.data

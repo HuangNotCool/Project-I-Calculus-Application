@@ -4,13 +4,16 @@
 <div class="container d-flex justify-content-center align-items-center mt-4 mb-5" style="min-height: 75vh;" data-aos="zoom-in">
     <div class="card border-0 shadow-lg rounded-4 overflow-hidden w-100 bg-body" style="max-width: 1000px;">
         <div class="row g-0">
-            
-            <div class="col-lg-5 p-5 d-flex flex-column justify-content-center text-white position-relative" 
-                 style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
-                
+
+            <div class="col-lg-5 p-5 d-flex flex-column justify-content-center text-white position-relative auth-brand-panel">
+
                 <div class="text-center mb-4 position-relative z-1">
-                    <h2 class="fw-bold mb-2">Chào mừng bạn</h2>
-                    <p class="opacity-75">Đăng nhập để bắt đầu học tập</p>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-3"
+                         style="width: 48px; height: 48px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);">
+                        <i class="fa-solid fa-graduation-cap fs-4 text-warning"></i>
+                    </div>
+                    <h2 class="fw-bold mb-2">Chào mừng trở lại</h2>
+                    <p class="opacity-75 mb-0">Đăng nhập vào nền tảng Giải Tích HUST</p>
                 </div>
 
                 <form method="POST" action="{{ url_for('login', next=request.args.get('next')) }}" class="position-relative z-1">
@@ -21,7 +24,7 @@
                             <input type="text" class="form-control border-0 px-3 fs-6 py-3 bg-body text-body" id="username" name="username" placeholder="Tên đăng nhập" autocomplete="username" required>
                         </div>
                     </div>
-                    
+
                     <div class="mb-4">
                         <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden">
                             <span class="input-group-text border-0 text-primary bg-body"><i class="fa-solid fa-lock"></i></span>
@@ -29,7 +32,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-light btn-lg w-100 rounded-pill fw-bold text-primary shadow mb-4" style="transition: transform 0.2s;">
+                    <button type="submit" class="btn btn-register btn-lg w-100 rounded-pill fw-bold shadow mb-4" style="transition: transform 0.2s;">
                         <i class="fa-regular fa-circle-check me-2"></i>Đăng nhập
                     </button>
 
@@ -44,32 +47,41 @@
 
             <div class="col-lg-7 p-5 d-none d-lg-flex flex-column justify-content-center bg-body-tertiary">
                 <div class="text-center mb-4">
-                    <h2 class="fw-bold text-uppercase text-primary">Giải Tích HUST</h2>
-                    <h5 class="fw-bold" style="color: #ff6600;">TRỌN VẸN TÍNH NĂNG CHO DẠY VÀ HỌC</h5>
+                    <span class="section-eyebrow mb-2">
+                        <i class="fa-solid fa-square-root-variable"></i>Khoa Toán - Tin • HUST
+                    </span>
+                    <h2 class="fw-bold mt-2 mb-1">Giải Tích HUST</h2>
+                    <p class="text-muted mb-0">Nền tảng ôn luyện &amp; sinh đề Giải tích vận hành 24/7 trên đám mây</p>
                 </div>
 
-                <div class="d-flex flex-column gap-3 px-4">
-                    <div class="p-3 rounded-4 shadow-sm text-white d-flex align-items-center feature-item bg-primary">
-                        <div class="fs-2 me-3"><i class="fa-solid fa-rocket"></i></div>
+                <div class="d-flex flex-column gap-3 px-3">
+                    <div class="p-3 d-flex align-items-center auth-feature-tile">
+                        <div class="stat-icon-box me-3" style="background: #eff6ff; color: #1d4ed8;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
                         <div>
-                            <h6 class="mb-0 fw-bold">Hỗ trợ tự động sinh đề thi Giải tích</h6>
-                            <small class="opacity-75">Tạo đề ngẫu nhiên hoặc tùy chỉnh chỉ với 1 click.</small>
+                            <h6 class="mb-0 fw-bold">Sinh đề Giải tích bằng SymPy &amp; Seed</h6>
+                            <small class="text-muted">Tạo đề ngẫu nhiên hoặc tùy chỉnh từ mẫu LaTeX, xuất PDF độc lập.</small>
                         </div>
                     </div>
 
-                    <div class="p-3 rounded-4 shadow-sm text-white d-flex align-items-center feature-item bg-primary">
-                        <div class="fs-2 me-3"><i class="fa-solid fa-file-signature"></i></div>
+                    <div class="p-3 d-flex align-items-center auth-feature-tile">
+                        <div class="stat-icon-box me-3" style="background: #ecfdf5; color: #059669;">
+                            <i class="fa-solid fa-file-signature"></i>
+                        </div>
                         <div>
-                            <h6 class="mb-0 fw-bold">Thi và kiểm tra bảo mật cao</h6>
-                            <small class="opacity-75">Hệ thống ngân hàng câu hỏi bám sát đề cương chương trình học.</small>
+                            <h6 class="mb-0 fw-bold">Phòng thi trực tuyến &amp; chấm điểm tự động</h6>
+                            <small class="text-muted">Tự động lưu đáp án, kiểm soát thời gian và thống kê điểm theo lớp.</small>
                         </div>
                     </div>
 
-                    <div class="p-3 rounded-4 shadow-sm text-white d-flex align-items-center feature-item bg-primary">
-                        <div class="fs-2 me-3"><i class="fa-solid fa-chart-pie"></i></div>
+                    <div class="p-3 d-flex align-items-center auth-feature-tile">
+                        <div class="stat-icon-box me-3" style="background: #fffbeb; color: #d97706;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
                         <div>
-                            <h6 class="mb-0 fw-bold">Quản lý và thống kê tiến độ</h6>
-                            <small class="opacity-75">Chấm điểm hoàn toàn tự động.</small>
+                            <h6 class="mb-0 fw-bold">Hạ tầng Cloud-Native chuẩn 12-Factor</h6>
+                            <small class="text-muted">Phân quyền chặt chẽ, vận hành ổn định trên Microsoft Azure &amp; HTTPS.</small>
                         </div>
                     </div>
                 </div>
@@ -80,15 +92,9 @@
 </div>
 
 <style>
-    /* CSS hiệu ứng hover nhẹ */
     .hover-opacity-100:hover { opacity: 1 !important; text-decoration: underline !important; }
-    .btn-light:hover { transform: translateY(-2px); }
-    .feature-item { transition: transform 0.2s ease, filter 0.2s ease; cursor: default; }
-    .feature-item:hover { transform: translateX(5px); filter: brightness(1.1); }
-    
-    /* Ghi đè màu placeholder cho ô input ở Dark Mode để dễ nhìn hơn */
     [data-bs-theme="dark"] .form-control::placeholder {
-        color: #a0a0a0 !important;
+        color: #94a3b8 !important;
     }
 </style>
 

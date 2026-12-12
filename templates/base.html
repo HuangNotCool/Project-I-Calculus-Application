@@ -54,7 +54,10 @@
 
     <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="/"><i class="fa-solid fa-graduation-cap me-2"></i>Giải Tích HUST</a>
+            <a class="navbar-brand fw-bold" href="/">
+                <span class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></span>
+                <span>Giải Tích HUST</span>
+            </a>
             
             {% if current_user.is_authenticated %}
             <form class="d-none d-lg-flex mx-auto w-50 position-relative" method="GET" action="{{ url_for('global_search') }}" role="search">
@@ -181,8 +184,24 @@
         {% endblock %}
     </main>
 
-    <footer class="bg-dark text-light py-4 text-center">
-        <p class="mb-0">2026 Đồ án I - Toán Tin K68</p>
+    <footer class="site-footer py-4 mt-5">
+        <div class="container">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="brand-mark" style="width: 30px; height: 30px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </span>
+                    <span class="fw-semibold text-white">Giải Tích HUST</span>
+                    <span class="text-secondary">•</span>
+                    <span class="small">2026 Đồ án II - Toán Tin K68</span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
+                    <a href="/"><i class="fa-solid fa-house me-1"></i>Trang chủ</a>
+                    <a href="{{ url_for('help_center') if current_user.is_authenticated else '/login' }}"><i class="fa-regular fa-circle-question me-1"></i>Hướng dẫn</a>
+                    <a href="/ready" target="_blank" rel="noopener"><i class="fa-solid fa-heart-pulse text-success me-1"></i>Trạng thái hệ thống</a>
+                </div>
+            </div>
+        </div>
     </footer>
 
     <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>

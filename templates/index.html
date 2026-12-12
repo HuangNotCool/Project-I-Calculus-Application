@@ -1,125 +1,570 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="hero-section text-center" data-aos="fade-down">
-    <div class="container">
-        <h1 class="display-4 fw-bold mb-3">Nền Tảng Ôn Luyện Giải Tích I Hàng Đầu</h1>
-        <p class="lead mb-4">Dành riêng cho sinh viên Đại học Bách Khoa. Học tập thông minh, vượt qua kỳ thi dễ dàng.</p>
-        
-        {% if current_user.is_authenticated and current_user.role == 'student' %}
-            <a href="/student-dashboard" class="btn btn-register btn-lg px-5 rounded-pill shadow">Vào lớp học ngay</a>
-        {% elif current_user.is_authenticated and current_user.role == 'teacher' %}
-            <a href="/teacher-dashboard" class="btn btn-register btn-lg px-5 rounded-pill shadow">Vào trang quản lý</a>
-        {% elif current_user.is_authenticated and current_user.role == 'admin' %}
-            <a href="/admin-dashboard" class="btn btn-register btn-lg px-5 rounded-pill shadow">Vào trang quản trị</a>
-        {% else %}
-            <a href="/register" class="btn btn-register btn-lg px-5 rounded-pill shadow">Bắt đầu học miễn phí</a>
-        {% endif %}
+<!-- ==================== 1. HERO SECTION (2 CỘT + THỬ NHANH GIẢI TÍCH) ==================== -->
+<section class="hero-modern">
+    <div class="container position-relative z-1">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6" data-aos="fade-right">
+                <div class="hero-status-pill mb-3" id="liveHealthPill">
+                    <span class="status-dot" id="liveHealthDot"></span>
+                    <span id="liveHealthText">Trực tuyến 24/7 • Nền tảng Cloud Giải Tích HUST</span>
+                </div>
+
+                <h1 class="hero-title mb-3">
+                    Ôn luyện &amp; Sinh đề
+                    <span class="hero-highlight d-block">Giải tích Bách Khoa</span>
+                    thông minh và chuẩn xác
+                </h1>
+
+                <p class="hero-subtitle mb-4">
+                    Nền tảng học thuật hỗ trợ giảng viên tự động hóa sinh đề thi Giải tích bằng động cơ SymPy,
+                    biên dịch PDF chuẩn LaTeX qua dịch vụ độc lập, quản lý lớp học và giúp sinh viên luyện thi
+                    trắc nghiệm chấm điểm tức thì.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    {% if current_user.is_authenticated and current_user.role == 'student' %}
+                        <a href="/student-dashboard" class="btn btn-register btn-lg px-4 py-3 rounded-pill">
+                            <i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Vào lớp học ngay
+                        </a>
+                    {% elif current_user.is_authenticated and current_user.role == 'teacher' %}
+                        <a href="/teacher-dashboard" class="btn btn-register btn-lg px-4 py-3 rounded-pill">
+                            <i class="fa-solid fa-chalkboard-user me-2"></i>Vào không gian Giảng viên
+                        </a>
+                    {% elif current_user.is_authenticated and current_user.role == 'admin' %}
+                        <a href="/admin-dashboard" class="btn btn-register btn-lg px-4 py-3 rounded-pill">
+                            <i class="fa-solid fa-shield-halved me-2"></i>Vào trang Quản trị
+                        </a>
+                    {% else %}
+                        <a href="/register" class="btn btn-register btn-lg px-4 py-3 rounded-pill">
+                            <i class="fa-solid fa-user-plus me-2"></i>Bắt đầu học miễn phí
+                        </a>
+                        <a href="/login" class="btn btn-outline-light btn-lg px-4 py-3 rounded-pill fw-semibold">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 mt-4 pt-2 small text-white-50">
+                    <span><i class="fa-solid fa-check text-warning me-1"></i>Sinh đa mã đề bằng Seed</span>
+                    <span><i class="fa-solid fa-check text-warning me-1"></i>Xuất file .TEX &amp; .PDF</span>
+                    <span><i class="fa-solid fa-check text-warning me-1"></i>Chấm điểm tự động</span>
+                </div>
+            </div>
+
+            <!-- Interactive Brilliant-style Calculus Mini Quiz -->
+            <div class="col-lg-6" data-aos="fade-left">
+                <div class="hero-quiz-card">
+                    <div class="hero-quiz-header d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-primary rounded-pill px-3 py-2">
+                                <i class="fa-solid fa-square-root-variable me-1"></i>Thử nhanh Giải tích I
+                            </span>
+                            <span class="small text-muted fw-semibold" id="heroQuizCounter">Câu 1 / 3</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                            id="heroQuizNextBtn" title="Chuyển câu hỏi mẫu khác">
+                            <i class="fa-solid fa-shuffle me-1"></i>Đổi câu
+                        </button>
+                    </div>
+
+                    <div class="p-4">
+                        <div class="small text-uppercase fw-bold text-primary mb-2" id="heroQuizTopic">
+                            Giới hạn hàm số (x → 0)
+                        </div>
+                        <div class="hero-quiz-formula mb-3 text-center" id="heroQuizPrompt">
+                            Tính giới hạn: \( \displaystyle \lim_{x \to 0} \frac{\sin(3x)}{2x} \)
+                        </div>
+
+                        <div class="row g-2" id="heroQuizChoices"></div>
+
+                        <div class="alert d-none mt-3 mb-0 py-2 px-3 small rounded-3" id="heroQuizFeedback" role="alert"></div>
+                    </div>
+
+                    <div class="px-4 py-2 border-top d-flex justify-content-between align-items-center small text-muted"
+                         style="background: rgba(15, 41, 74, 0.03);">
+                        <span><i class="fa-solid fa-microchip text-primary me-1"></i>Động cơ SymPy + MathJax</span>
+                        <span><i class="fa-solid fa-file-pdf text-danger me-1"></i>Chuẩn mẫu đề fami-exam.cls</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
+</section>
 
-<div class="container mt-5">
-    <h2 class="text-center fw-bold mb-5" style="color: var(--primary-blue);" data-aos="fade-up">Tính Năng Nổi Bật</h2>
-    <div class="row g-4">
-        <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
-            <div class="card feature-card h-100 p-4 text-center">
-                <i class="fa-solid fa-laptop-code feature-icon"></i>
-                <h4 class="fw-bold">Thi Trắc Nghiệm Online</h4>
-                <p class="text-muted">Hệ thống câu hỏi sát với đề cương. Làm bài và chấm điểm ngay lập tức .</p>
-                <a href="/login" class="btn btn-outline-primary mt-auto rounded-pill">Vào phòng thi</a>
+<!-- ==================== 2. DẢI 4 CHỈ SỐ NỔI BẬT (HOCMAI STYLE) ==================== -->
+<section class="container stats-strip mb-5">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="50">
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #eff6ff; color: #1d4ed8;">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div>
+                    <div class="fw-bold fs-5 lh-sm">6 Chuyên đề</div>
+                    <div class="small text-muted">Sát đề cương Giải tích I</div>
+                </div>
             </div>
         </div>
 
-        <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
-            <div class="card feature-card h-100 p-4 text-center">
-                <i class="fa-solid fa-file-pdf feature-icon"></i>
-                <h4 class="fw-bold">Sinh Đề Tự Động</h4>
-                <p class="text-muted"> 1 click để tạo đề thi ngẫu nhiên từ ngân hàng câu hỏi, xuất trực tiếp ra file.</p>
-                <a href="/login" class="btn btn-outline-primary mt-auto rounded-pill">Công cụ Giáo viên</a>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #fffbeb; color: #d97706;">
+                    <i class="fa-solid fa-dice"></i>
+                </div>
+                <div>
+                    <div class="fw-bold fs-5 lh-sm">Đa mã đề Seed</div>
+                    <div class="small text-muted">Tái lập &amp; chống trùng câu</div>
+                </div>
             </div>
         </div>
 
-        <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
-            <div class="card feature-card h-100 p-4 text-center">
-                <i class="fa-solid fa-chart-line feature-icon"></i>
-                <h4 class="fw-bold">Theo Dõi Tiến Độ</h4>
-                <p class="text-muted">Phân tích điểm số qua từng bài test. Chỉ ra các điểm mà sinh viên cần cải thiện.</p>
-                <a href="/register" class="btn btn-outline-primary mt-auto rounded-pill">Xem chi tiết</a>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="150">
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #ecfdf5; color: #059669;">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </div>
+                <div>
+                    <div class="fw-bold fs-5 lh-sm">LaTeX Worker</div>
+                    <div class="small text-muted">Xuất PDF &amp; .TEX tách biệt</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #f5f3ff; color: #6d28d9;">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                </div>
+                <div>
+                    <div class="fw-bold fs-5 lh-sm">Cloud 24/7</div>
+                    <div class="small text-muted">HTTPS bảo mật &amp; giám sát</div>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<div class="container my-5 py-4">
+<!-- ==================== 3. DANH MỤC 6 CHUYÊN ĐỀ GIẢI TÍCH I ==================== -->
+<section class="container my-5 py-3">
     <div class="text-center mb-5" data-aos="fade-up">
-        <h2 class="fw-bold display-6" style="color: #0056b3;">TRẢI NGHIỆM TÍNH NĂNG VƯỢT TRỘI</h2>
-        <p class="text-muted fs-5">Hệ thống được thiết kế tối ưu cho trải nghiệm học thuật tại Bách Khoa.</p>
+        <span class="section-eyebrow mb-2">
+            <i class="fa-solid fa-book-open"></i>Nội dung học phần trọng tâm
+        </span>
+        <h2 class="fw-bold display-6 mt-2">Ngân hàng 6 Chuyên đề Giải tích I</h2>
+        <p class="text-muted mx-auto" style="max-width: 660px;">
+            Mỗi chuyên đề được sinh tự động theo 3 mức độ Dễ, Trung bình, Khó kèm đáp án rút gọn và lời giải chi tiết bằng SymPy.
+        </p>
     </div>
 
-    <div class="row align-items-center mb-5 pb-4">
-        <div class="col-lg-6 mb-4 mb-lg-0" data-aos="fade-right">
-            <div class="p-5 rounded-4 shadow-sm h-100 d-flex align-items-center justify-content-center" 
-                 style="background: linear-gradient(135deg, #e0f0ff 0%, #b3d7ff 100%); min-height: 350px;">
-                <i class="fa-solid fa-laptop-file text-primary opacity-75" style="font-size: 10rem;"></i>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="50">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2 rounded-pill">Chủ đề 01</span>
+                    <i class="fa-solid fa-compass-drafting text-primary fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Tập xác định hàm ngược</h5>
+                <p class="small text-muted mb-3">Tìm miền xác định của các hàm lượng giác ngược kết hợp đa thức và phân thức.</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( y = \arcsin(2x - 1) + \ln(3 - x) \)
+                </div>
             </div>
         </div>
-        <div class="col-lg-6 ps-lg-5" data-aos="fade-left">
-            <div class="d-inline-block px-3 py-1 rounded-pill mb-3 fw-bold" style="background-color: #fff3e0; color: #ff6600;">
-                Dành cho Giảng Viên
+
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-warning bg-opacity-10 text-warning-emphasis fw-semibold px-3 py-2 rounded-pill">Chủ đề 02</span>
+                    <i class="fa-solid fa-wave-square text-warning fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Vô cùng bé tương đương</h5>
+                <p class="small text-muted mb-3">Xác định bậc và biểu thức vô cùng bé tương đương chuẩn xác khi \(x \to 0\).</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( 1 - \cos(ax) \sim \dfrac{a^2 x^2}{2} \;\;(x \to 0) \)
+                </div>
             </div>
-            <h3 class="fw-bold mb-3 text-body">Tự động hóa toàn bộ quá trình ra đề</h3>
-            <p class="text-muted fs-5 mb-4">Không còn phải loay hoay gõ công thức Toán học trên Word. Hệ thống AI Sympy kết hợp MiKTeX sẽ giúp thầy cô sinh đề, trộn đáp án và xuất file PDF chỉ trong nháy mắt.</p>
-            <ul class="list-unstyled">
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Ngân hàng câu hỏi phân cấp độ.</li>
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Bàn phím Toán học ảo trực quan.</li>
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Xuất mã nguồn .TEX chuyên nghiệp.</li>
+        </div>
+
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="150">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-success bg-opacity-10 text-success fw-semibold px-3 py-2 rounded-pill">Chủ đề 03</span>
+                    <i class="fa-solid fa-arrow-right-to-bracket text-success fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Giới hạn tại điểm \(x \to 0\)</h5>
+                <p class="small text-muted mb-3">Khử dạng vô định \(0/0\) với hàm lượng giác, mũ và logarit bằng VCB hoặc L'Hôpital.</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( \displaystyle \lim_{x \to 0} \frac{\ln(1 + ax)}{\sin(bx)} = \frac{a}{b} \)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="50">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-info bg-opacity-10 text-info-emphasis fw-semibold px-3 py-2 rounded-pill">Chủ đề 04</span>
+                    <i class="fa-solid fa-infinity text-info fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Giới hạn khi \(x \to \infty\)</h5>
+                <p class="small text-muted mb-3">Xử lý giới hạn hữu tỉ, căn thức và các dạng lũy thừa vô định \(1^\infty\).</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( \displaystyle \lim_{x \to \infty} \left(1 + \frac{a}{x}\right)^{bx} = e^{ab} \)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-danger bg-opacity-10 text-danger fw-semibold px-3 py-2 rounded-pill">Chủ đề 05</span>
+                    <i class="fa-solid fa-sliders text-danger fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Tính liên tục theo tham số</h5>
+                <p class="small text-muted mb-3">Tìm tham số thực \(m\) để hàm số cho theo nhánh liên tục tại điểm cho trước.</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( \displaystyle \lim_{x \to x_0} f(x) = f(x_0) = m \)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="150">
+            <div class="topic-card h-100 p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-secondary bg-opacity-10 text-secondary fw-semibold px-3 py-2 rounded-pill">Chủ đề 06</span>
+                    <i class="fa-solid fa-chart-area text-secondary fs-5"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Phân loại điểm gián đoạn</h5>
+                <p class="small text-muted mb-3">Phân biệt điểm gián đoạn bỏ được, gián đoạn loại I và gián đoạn loại II.</p>
+                <div class="topic-formula-preview mt-auto">
+                    \( \displaystyle \lim_{x \to x_0^+} f(x) \;\text{vs}\; \lim_{x \to x_0^-} f(x) \)
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== 4. TRẢI NGHIỆM DÀNH CHO GIẢNG VIÊN & SINH VIÊN ==================== -->
+<section class="container my-5 py-4">
+    <div class="text-center mb-5" data-aos="fade-up">
+        <span class="section-eyebrow mb-2">
+            <i class="fa-solid fa-users-gear"></i>Thiết kế riêng cho từng vai trò
+        </span>
+        <h2 class="fw-bold display-6 mt-2">Trọn vẹn quy trình Dạy &amp; Học</h2>
+        <p class="text-muted mx-auto" style="max-width: 640px;">
+            Tách biệt rõ không gian quản trị, giảng dạy và ôn luyện với đầy đủ công cụ kiểm duyệt và đánh giá.
+        </p>
+    </div>
+
+    <!-- Giảng viên -->
+    <div class="row align-items-center g-4 g-lg-5 mb-5 pb-3">
+        <div class="col-lg-6" data-aos="fade-right">
+            <div class="role-mockup-shell">
+                <div class="role-mockup-topbar">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="window-dots">
+                            <span style="background: #ef4444;"></span>
+                            <span style="background: #f59e0b;"></span>
+                            <span style="background: #22c55e;"></span>
+                        </span>
+                        <span class="ms-2 fw-semibold">Không gian Giảng viên — Sinh đề &amp; Xuất PDF</span>
+                    </div>
+                    <span class="badge text-bg-success rounded-pill">LaTeX Worker</span>
+                </div>
+                <div class="p-4">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge text-bg-primary rounded-pill px-3 py-2">Seed: 2026</span>
+                        <span class="badge text-bg-light text-dark border rounded-pill px-3 py-2">4 Mã đề</span>
+                        <span class="badge text-bg-light text-dark border rounded-pill px-3 py-2">10 Câu hỏi</span>
+                        <span class="badge text-bg-warning rounded-pill px-3 py-2">Kiểm tra thông minh</span>
+                    </div>
+                    <div class="code-snippet-mini mb-3">
+                        <div class="text-info">% Khai báo biến ngẫu nhiên theo Seed</div>
+                        <div>%%variables%%</div>
+                        <div>%a: [1, 8, 1] &nbsp;&nbsp; %b: [2, 6, 1]</div>
+                        <div>\lim_{x \to 0} \frac{\sin(@a@x)}{@b@x}</div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-body-tertiary">
+                        <div class="small">
+                            <div class="fw-bold"><i class="fa-solid fa-file-pdf text-danger me-1"></i>De_Thi_Giai_Tich.pdf</div>
+                            <div class="text-muted">Biên dịch hoàn tất qua dịch vụ độc lập</div>
+                        </div>
+                        <span class="badge text-bg-success px-3 py-2 rounded-pill">
+                            <i class="fa-solid fa-check me-1"></i>Sẵn sàng tải
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6" data-aos="fade-left">
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background: #fffbeb; color: #b45309;">
+                <i class="fa-solid fa-chalkboard-user me-1"></i>Dành cho Giảng viên
+            </span>
+            <h3 class="fw-bold mb-3">Tự động hóa trọn gói từ soạn đề đến chấm điểm</h3>
+            <p class="text-muted mb-4">
+                Kết hợp động cơ tính toán ký hiệu SymPy và trình phân tích mẫu LaTeX tùy chỉnh, giúp giảng viên sinh nhiều mã đề có kiểm soát, rà soát lỗi công thức tự động và xuất file PDF chuyên nghiệp chỉ với một cú nhấp chuột.
+            </p>
+            <ul class="list-unstyled d-flex flex-column gap-2 mb-4">
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Sinh đề ngẫu nhiên theo ma trận chủ đề, độ khó và Seed tái lập.</li>
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Soạn đề tùy chỉnh bằng CodeMirror với xem trước MathJax trực tiếp.</li>
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Lưu ngân hàng đề, giao bài theo lớp và thống kê điểm số chi tiết.</li>
             </ul>
+            <a href="/login" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                Khám phá công cụ Giảng viên <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
         </div>
     </div>
 
-    <div class="row align-items-center flex-column-reverse flex-lg-row">
-        <div class="col-lg-6 pe-lg-5" data-aos="fade-right">
-            <div class="d-inline-block px-3 py-1 rounded-pill mb-3 fw-bold" style="background-color: #e8f5e9; color: #28a745;">
-                Dành cho Sinh Viên
-            </div>
-            <h3 class="fw-bold mb-3 text-body">Lộ trình học tập được Gamification</h3>
-            <p class="text-muted fs-5 mb-4">Biến việc ôn thi Giải tích khô khan thành một trò chơi chinh phục. Làm bài tập, tích lũy điểm kinh nghiệm và thu thập huy hiệu danh giá.</p>
-            <ul class="list-unstyled">
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Thi trắc nghiệm bấm giờ thực tế.</li>
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Chấm điểm và chữa lỗi sai ngay lập tức.</li>
-                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Bảng xếp hạng thi đua toàn khóa.</li>
+    <!-- Sinh viên -->
+    <div class="row align-items-center g-4 g-lg-5 flex-column-reverse flex-lg-row">
+        <div class="col-lg-6" data-aos="fade-right">
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background: #ecfdf5; color: #047857;">
+                <i class="fa-solid fa-user-graduate me-1"></i>Dành cho Sinh viên
+            </span>
+            <h3 class="fw-bold mb-3">Luyện đề tập trung, theo dõi tiến độ rõ ràng</h3>
+            <p class="text-muted mb-4">
+                Sinh viên tham gia lớp học bằng mã lớp, làm bài trắc nghiệm bấm giờ với cơ chế tự động lưu đáp án, nhận kết quả ngay sau khi nộp và theo dõi lịch hạn nộp cùng hệ thống huy hiệu thành tựu.
+            </p>
+            <ul class="list-unstyled d-flex flex-column gap-2 mb-4">
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Phòng thi trực tuyến bấm giờ, xáo trộn câu hỏi và tự động lưu bài.</li>
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Lịch học tập trực quan và chuông thông báo nhắc hạn nộp bài.</li>
+                <li><i class="fa-solid fa-circle-check text-success me-2"></i>Hệ thống huy hiệu ghi nhận cột mốc hoàn thành bài tập.</li>
             </ul>
+            <a href="/register" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+                Tạo tài khoản Sinh viên <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
         </div>
-        <div class="col-lg-6 mb-4 mb-lg-0" data-aos="fade-left">
-            <div class="p-5 rounded-4 shadow-sm h-100 d-flex align-items-center justify-content-center" 
-                 style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); min-height: 350px;">
-                <i class="fa-solid fa-trophy text-success opacity-75" style="font-size: 10rem;"></i>
+
+        <div class="col-lg-6" data-aos="fade-left">
+            <div class="role-mockup-shell">
+                <div class="role-mockup-topbar" style="background: #065f46;">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="window-dots">
+                            <span style="background: #ef4444;"></span>
+                            <span style="background: #f59e0b;"></span>
+                            <span style="background: #22c55e;"></span>
+                        </span>
+                        <span class="ms-2 fw-semibold">Phòng thi Sinh viên — Bài kiểm tra giữa kỳ</span>
+                    </div>
+                    <span class="badge text-bg-light text-dark rounded-pill">
+                        <i class="fa-regular fa-clock me-1"></i>24:18
+                    </span>
+                </div>
+                <div class="p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 small">
+                        <span class="fw-semibold">Tiến độ hoàn thành bài thi</span>
+                        <span class="fw-bold text-success">8 / 10 câu</span>
+                    </div>
+                    <div class="progress mb-4" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: 80%;" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 border bg-body-tertiary text-center">
+                                <div class="small text-muted">Điểm gần nhất</div>
+                                <div class="fs-3 fw-bold text-primary">9.0 / 10</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 border bg-body-tertiary text-center">
+                                <div class="small text-muted">Huy hiệu đạt được</div>
+                                <div class="fs-3 fw-bold text-warning">
+                                    <i class="fa-solid fa-medal me-1"></i>4
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<div class="container mb-5" data-aos="zoom-in">
-    <div class="card border-0 rounded-4 shadow-lg overflow-hidden">
-        <div class="card-body p-5 p-lg-5 text-center text-white position-relative" 
-             style="background: linear-gradient(45deg, #ff6600 0%, #ff8c00 100%);">
-            
-            <i class="fa-solid fa-rocket position-absolute opacity-10" style="font-size: 12rem; left: 5%; top: 10%;"></i>
-            <i class="fa-solid fa-star position-absolute opacity-10" style="font-size: 8rem; right: 10%; bottom: 10%;"></i>
+<!-- ==================== 5. KIẾN TRÚC CLOUD-NATIVE & CTA ==================== -->
+<section class="container my-5">
+    <div class="arch-strip-card p-4 p-lg-5" data-aos="fade-up">
+        <div class="row align-items-center g-4 mb-4">
+            <div class="col-lg-8">
+                <span class="badge rounded-pill px-3 py-2 mb-2" style="background: rgba(251, 191, 36, 0.2); color: #fde68a;">
+                    <i class="fa-solid fa-server me-1"></i>Kiến trúc vận hành Cloud-Native
+                </span>
+                <h3 class="fw-bold mb-2">Thiết kế theo chuẩn 12-Factor App &amp; Observability</h3>
+                <p class="mb-0 text-white-50">
+                    Vận hành liên tục trên hạ tầng hai máy chủ đám mây Microsoft Azure tách biệt ứng dụng và giám sát, triển khai tự động qua GitHub Actions.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('teacher_dashboard') if current_user.role == 'teacher' else url_for('student_dashboard') }}"
+                       class="btn btn-register btn-lg rounded-pill px-4">
+                        Truy cập bảng điều khiển <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                {% else %}
+                    <a href="/register" class="btn btn-register btn-lg rounded-pill px-4">
+                        Đăng ký sử dụng ngay <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
 
-            <div class="position-relative z-1 py-4">
-                <h2 class="display-5 fw-bold mb-3">Sẵn sàng chinh phục Giải tích 1?</h2>
-                <p class="fs-5 mb-4 opacity-75">Hàng ngàn sinh viên K68 đã bắt đầu ôn luyện. Đừng để nước đến chân mới nhảy!</p>
-                <a href="/register" class="btn btn-light btn-lg px-5 py-3 rounded-pill fw-bold text-uppercase shadow text-danger" style="transition: transform 0.2s;">
-                    Đăng ký tài khoản miễn phí
-                </a>
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+                <div class="arch-pill">
+                    <div class="fw-bold mb-1"><i class="fa-brands fa-docker text-info me-2"></i>Microservices</div>
+                    <div class="small text-white-50">Web Flask + Gunicorn tách riêng dịch vụ LaTeX Worker, PostgreSQL và Redis.</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="arch-pill">
+                    <div class="fw-bold mb-1"><i class="fa-solid fa-gears text-warning me-2"></i>CI/CD Tự động</div>
+                    <div class="small text-white-50">GitHub Actions tự kiểm thử, đóng gói Docker Hub và triển khai SSH tự động.</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="arch-pill">
+                    <div class="fw-bold mb-1"><i class="fa-solid fa-chart-line text-success me-2"></i>Observability</div>
+                    <div class="small text-white-50">Prometheus, Loki, Grafana theo dõi thời gian thực và cảnh báo Telegram.</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="arch-pill">
+                    <div class="fw-bold mb-1"><i class="fa-solid fa-toggle-on text-info me-2"></i>Feature Flags</div>
+                    <div class="small text-white-50">Bật/tắt tính năng nóng qua Redis không cần khởi động lại máy chủ.</div>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<style>
-    .btn-light:hover { transform: translateY(-3px) scale(1.02); }
-</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Live Health Status Pill (/ready)
+    const dotEl = document.getElementById('liveHealthDot');
+    const textEl = document.getElementById('liveHealthText');
+    fetch('/ready')
+        .then((res) => res.json())
+        .then((data) => {
+            if (data && data.ready) {
+                const checks = data.checks || {};
+                const activeServices = [
+                    checks.database ? 'PostgreSQL' : null,
+                    checks.redis ? 'Redis' : null,
+                    checks.latex ? 'LaTeX Worker' : null,
+                ].filter(Boolean);
+                textEl.textContent = activeServices.length
+                    ? `Hệ thống sẵn sàng 24/7 • ${activeServices.join(' · ')}`
+                    : 'Hệ thống sẵn sàng 24/7 • Azure Cloud';
+            } else {
+                dotEl.classList.add('is-degraded');
+                textEl.textContent = 'Hệ thống đang kiểm tra kết nối dịch vụ';
+            }
+        })
+        .catch(() => {
+            // Keep default friendly label
+        });
 
+    // 2. Interactive Calculus I Sample Quiz in Hero
+    const sampleQuestions = [
+        {
+            topic: 'Giới hạn hàm số (x → 0)',
+            prompt: 'Tính giới hạn: \\( \\displaystyle \\lim_{x \\to 0} \\frac{\\sin(3x)}{2x} \\)',
+            choices: [
+                { letter: 'A', label: '\\( 1 \\)', correct: false },
+                { letter: 'B', label: '\\( \\dfrac{3}{2} \\)', correct: true },
+                { letter: 'C', label: '\\( \\dfrac{2}{3} \\)', correct: false },
+                { letter: 'D', label: '\\( 0 \\)', correct: false },
+            ],
+            explanation: 'Chính xác! Khi \\(x \\to 0\\), ta có \\(\\sin(3x) \\sim 3x\\), do đó \\(\\dfrac{\\sin(3x)}{2x} \\to \\dfrac{3}{2}\\).',
+        },
+        {
+            topic: 'Vô cùng bé tương đương',
+            prompt: 'Khi \\(x \\to 0\\), biểu thức \\(1 - \\cos(2x)\\) tương đương với vô cùng bé nào?',
+            choices: [
+                { letter: 'A', label: '\\( 2x^2 \\)', correct: true },
+                { letter: 'B', label: '\\( x^2 \\)', correct: false },
+                { letter: 'C', label: '\\( 4x^2 \\)', correct: false },
+                { letter: 'D', label: '\\( 2x \\)', correct: false },
+            ],
+            explanation: 'Chính xác! Áp dụng \\(1 - \\cos u \\sim \\dfrac{u^2}{2}\\) với \\(u = 2x\\) thu được \\(\\dfrac{(2x)^2}{2} = 2x^2\\).',
+        },
+        {
+            topic: 'Tập xác định hàm ngược',
+            prompt: 'Tìm tập xác định của hàm số \\( y = \\arcsin(2x - 1) \\):',
+            choices: [
+                { letter: 'A', label: '\\( [-1, 1] \\)', correct: false },
+                { letter: 'B', label: '\\( (0, 1) \\)', correct: false },
+                { letter: 'C', label: '\\( [0, 1] \\)', correct: true },
+                { letter: 'D', label: '\\( [0, 2] \\)', correct: false },
+            ],
+            explanation: 'Chính xác! Điều kiện \\(-1 \\le 2x - 1 \\le 1 \\Leftrightarrow 0 \\le 2x \\le 2 \\Leftrightarrow x \\in [0, 1]\\).',
+        },
+    ];
+
+    let currentIdx = 0;
+    const topicEl = document.getElementById('heroQuizTopic');
+    const counterEl = document.getElementById('heroQuizCounter');
+    const promptEl = document.getElementById('heroQuizPrompt');
+    const choicesEl = document.getElementById('heroQuizChoices');
+    const feedbackEl = document.getElementById('heroQuizFeedback');
+    const nextBtn = document.getElementById('heroQuizNextBtn');
+
+    function typesetMath(nodes) {
+        if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            window.MathJax.typesetPromise(nodes).catch(() => {});
+        }
+    }
+
+    function renderQuiz(idx) {
+        const q = sampleQuestions[idx];
+        topicEl.textContent = q.topic;
+        counterEl.textContent = `Câu ${idx + 1} / ${sampleQuestions.length}`;
+        promptEl.innerHTML = q.prompt;
+        feedbackEl.className = 'alert d-none mt-3 mb-0 py-2 px-3 small rounded-3';
+        feedbackEl.innerHTML = '';
+
+        choicesEl.innerHTML = q.choices.map((c, i) => `
+            <div class="col-6">
+                <button type="button" class="hero-choice-btn" data-choice-idx="${i}">
+                    <span class="choice-letter">${c.letter}</span>
+                    <span>${c.label}</span>
+                </button>
+            </div>
+        `).join('');
+
+        choicesEl.querySelectorAll('.hero-choice-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const chosenIdx = Number(btn.dataset.choiceIdx);
+                const chosen = q.choices[chosenIdx];
+                choicesEl.querySelectorAll('.hero-choice-btn').forEach((other, j) => {
+                    other.classList.remove('is-correct', 'is-wrong');
+                    if (q.choices[j].correct) {
+                        other.classList.add('is-correct');
+                    }
+                });
+                if (!chosen.correct) {
+                    btn.classList.add('is-wrong');
+                    feedbackEl.className = 'alert alert-danger mt-3 mb-0 py-2 px-3 small rounded-3';
+                    feedbackEl.innerHTML = `<i class="fa-solid fa-circle-xmark me-1"></i>Chưa chính xác. ${q.explanation.replace('Chính xác! ', '')}`;
+                } else {
+                    feedbackEl.className = 'alert alert-success mt-3 mb-0 py-2 px-3 small rounded-3';
+                    feedbackEl.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${q.explanation}`;
+                }
+                typesetMath([feedbackEl]);
+            });
+        });
+
+        typesetMath([promptEl, choicesEl]);
+    }
+
+    nextBtn.addEventListener('click', () => {
+        currentIdx = (currentIdx + 1) % sampleQuestions.length;
+        renderQuiz(currentIdx);
+    });
+
+    renderQuiz(currentIdx);
+});
+</script>
 {% endblock %}
