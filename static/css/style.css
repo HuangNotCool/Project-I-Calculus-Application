@@ -922,6 +922,135 @@ footer {
     justify-content: center;
 }
 
+/* --- REGISTER ROLE CARDS & PASSWORD STRENGTH --- */
+.role-choice-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    border: 1.5px solid var(--border-subtle);
+    background: var(--surface-card);
+    color: var(--text-heading);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    width: 100%;
+    text-align: left;
+}
+
+.role-choice-card:hover {
+    border-color: rgba(29, 78, 216, 0.45);
+    background: rgba(29, 78, 216, 0.04);
+}
+
+.btn-check:checked + .role-choice-card {
+    border-color: #1d4ed8;
+    background: #eff6ff;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+[data-bs-theme="dark"] .btn-check:checked + .role-choice-card {
+    border-color: #60a5fa;
+    background: rgba(29, 78, 216, 0.22);
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+}
+
+.register-input {
+    border: 1.5px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #0f172a;
+    border-radius: 12px;
+    padding: 0.72rem 0.95rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.register-input:focus {
+    border-color: #1d4ed8;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+[data-bs-theme="dark"] .register-input {
+    border-color: rgba(148, 163, 184, 0.28);
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] .register-input:focus {
+    border-color: #60a5fa;
+    background-color: #132036;
+}
+
+.register-input-group {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #f8fafc;
+}
+
+.register-input-group:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    background-color: #ffffff;
+}
+
+.register-input-group .form-control {
+    border: 0;
+    background: transparent;
+    padding: 0.72rem 0.95rem;
+}
+
+.register-input-group .form-control:focus {
+    box-shadow: none;
+}
+
+[data-bs-theme="dark"] .register-input-group {
+    border-color: rgba(148, 163, 184, 0.28);
+    background-color: #0f172a;
+}
+
+[data-bs-theme="dark"] .register-input-group:focus-within {
+    border-color: #60a5fa;
+    background-color: #132036;
+}
+
+.password-strength-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+[data-bs-theme="dark"] .password-strength-track {
+    background: #1e293b;
+}
+
+.password-strength-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+/* --- ADMIN HERO BANNER --- */
+.admin-hero-banner {
+    background:
+        radial-gradient(circle at 92% 18%, rgba(245, 158, 11, 0.2), transparent 36%),
+        radial-gradient(circle at 8% 85%, rgba(56, 189, 248, 0.18), transparent 38%),
+        linear-gradient(135deg, #091a33 0%, #123462 58%, #1d4ed8 100%);
+    color: #f8fafc;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 34px rgba(9, 26, 51, 0.2);
+}
+
+.admin-panel-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: var(--shadow-soft);
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,

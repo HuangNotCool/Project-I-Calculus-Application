@@ -2,112 +2,146 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <h2 class="fw-bold mb-1"><i class="fa-solid fa-shield-halved text-danger me-2"></i>Quản trị hệ thống</h2>
-            <p class="text-muted mb-0">Duyệt quyền giảng viên trước khi họ có thể tạo lớp và sinh đề.</p>
+    <!-- Admin Navy Hero Banner -->
+    <div class="admin-hero-banner p-4 p-md-5 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge rounded-pill px-3 py-2 mb-2" style="background: rgba(251, 191, 36, 0.22); color: #fde68a;">
+                    <i class="fa-solid fa-shield-halved me-1"></i>Bảng điều khiển Quản trị viên
+                </span>
+                <h2 class="fw-bold mb-1 text-white">Quản trị hệ thống Giải Tích HUST</h2>
+                <p class="arch-subtext mb-0 small">
+                    Phê duyệt tài khoản giảng viên, điều phối tính năng động (Feature Flags) và theo dõi trạng thái vận hành.
+                </p>
+            </div>
+            <a href="{{ url_for('profile') }}" class="btn btn-outline-light rounded-pill px-4 fw-semibold">
+                <i class="fa-solid fa-key me-2"></i>Đổi mật khẩu
+            </a>
         </div>
-        <a href="{{ url_for('profile') }}" class="btn btn-outline-primary rounded-pill px-4">
-            <i class="fa-solid fa-key me-2"></i>Đổi mật khẩu
-        </a>
     </div>
 
+    <!-- 3 thẻ thống kê tài khoản giảng viên -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="border-start border-4 border-warning bg-body shadow-sm p-3 rounded-2">
-                <div class="text-muted small">Đang chờ duyệt</div>
-                <div class="fs-3 fw-bold">{{ grouped_teachers.pending|length }}</div>
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #fef3c7; color: #b45309;">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Đang chờ duyệt</div>
+                    <div class="fs-3 fw-bold lh-sm">{{ grouped_teachers.pending|length }}</div>
+                </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="border-start border-4 border-success bg-body shadow-sm p-3 rounded-2">
-                <div class="text-muted small">Đã phê duyệt</div>
-                <div class="fs-3 fw-bold">{{ grouped_teachers.approved|length }}</div>
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #d1fae5; color: #047857;">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Đã phê duyệt</div>
+                    <div class="fs-3 fw-bold lh-sm">{{ grouped_teachers.approved|length }}</div>
+                </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="border-start border-4 border-danger bg-body shadow-sm p-3 rounded-2">
-                <div class="text-muted small">Đã từ chối</div>
-                <div class="fs-3 fw-bold">{{ grouped_teachers.rejected|length }}</div>
+            <div class="stat-tile h-100 d-flex align-items-center gap-3">
+                <div class="stat-icon-box" style="background: #fee2e2; color: #b91c1c;">
+                    <i class="fa-solid fa-user-xmark"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Đã từ chối</div>
+                    <div class="fs-3 fw-bold lh-sm">{{ grouped_teachers.rejected|length }}</div>
+                </div>
             </div>
         </div>
     </div>
 
-    <ul class="nav nav-tabs mb-3" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pendingTeachers" type="button">
-                Chờ duyệt <span class="badge text-bg-warning ms-1">{{ grouped_teachers.pending|length }}</span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#approvedTeachers" type="button">Đã duyệt</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#rejectedTeachers" type="button">Đã từ chối</button>
-        </li>
-    </ul>
-
-    <div class="tab-content bg-body shadow-sm rounded-2 p-3">
-        {% for status, label in [('pending', 'Chưa có đăng ký giảng viên nào cần duyệt.'), ('approved', 'Chưa có giảng viên được phê duyệt.'), ('rejected', 'Chưa có đăng ký nào bị từ chối.')] %}
-        <div class="tab-pane fade {{ 'show active' if status == 'pending' else '' }}"
-            id="{{ status }}Teachers" role="tabpanel">
-            {% if grouped_teachers[status] %}
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Họ tên</th>
-                            <th>Tên đăng nhập</th>
-                            <th class="text-end">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for teacher in grouped_teachers[status] %}
-                        <tr>
-                            <td class="fw-semibold">{{ teacher.display_name }}</td>
-                            <td><code>{{ teacher.username }}</code></td>
-                            <td>
-                                <div class="d-flex justify-content-end gap-2">
-                                    {% if status != 'approved' %}
-                                    <form method="POST" action="{{ url_for('review_teacher_registration', user_id=teacher.id, action='approve') }}">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-success" type="submit" title="Phê duyệt">
-                                            <i class="fa-solid fa-check me-1"></i>Duyệt
-                                        </button>
-                                    </form>
-                                    {% endif %}
-                                    {% if status != 'rejected' %}
-                                    <form method="POST" action="{{ url_for('review_teacher_registration', user_id=teacher.id, action='reject') }}">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit" title="Từ chối">
-                                            <i class="fa-solid fa-xmark me-1"></i>Từ chối
-                                        </button>
-                                    </form>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <!-- Phê duyệt tài khoản Giảng viên -->
+    <section class="admin-panel-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h3 class="h5 fw-bold mb-1"><i class="fa-solid fa-chalkboard-user me-2 text-primary"></i>Quản lý tài khoản Giảng viên</h3>
+                <p class="text-muted small mb-0">Duyệt quyền giảng viên trước khi họ có thể tạo lớp và sinh đề.</p>
             </div>
-            {% else %}
-            <div class="text-center text-muted py-5">
-                <i class="fa-regular fa-folder-open fs-2 mb-2"></i>
-                <div>{{ label }}</div>
-            </div>
-            {% endif %}
+            <ul class="nav nav-pills gap-1" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active rounded-pill px-3 py-1 small fw-semibold" data-bs-toggle="tab" data-bs-target="#pendingTeachers" type="button">
+                        Chờ duyệt <span class="badge text-bg-warning ms-1">{{ grouped_teachers.pending|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill px-3 py-1 small fw-semibold" data-bs-toggle="tab" data-bs-target="#approvedTeachers" type="button">Đã duyệt</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-pill px-3 py-1 small fw-semibold" data-bs-toggle="tab" data-bs-target="#rejectedTeachers" type="button">Đã từ chối</button>
+                </li>
+            </ul>
         </div>
-        {% endfor %}
-    </div>
 
-    <section class="mt-5 pt-4 border-top" id="featureFlagsSection">
+        <div class="tab-content pt-2">
+            {% for status, label in [('pending', 'Chưa có đăng ký giảng viên nào cần duyệt.'), ('approved', 'Chưa có giảng viên được phê duyệt.'), ('rejected', 'Chưa có đăng ký nào bị từ chối.')] %}
+            <div class="tab-pane fade {{ 'show active' if status == 'pending' else '' }}"
+                id="{{ status }}Teachers" role="tabpanel">
+                {% if grouped_teachers[status] %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Họ tên</th>
+                                <th>Tên đăng nhập</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for teacher in grouped_teachers[status] %}
+                            <tr>
+                                <td class="fw-semibold">{{ teacher.display_name }}</td>
+                                <td><code>{{ teacher.username }}</code></td>
+                                <td>
+                                    <div class="d-flex justify-content-end gap-2">
+                                        {% if status != 'approved' %}
+                                        <form method="POST" action="{{ url_for('review_teacher_registration', user_id=teacher.id, action='approve') }}">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                            <button class="btn btn-sm btn-success rounded-pill px-3" type="submit" title="Phê duyệt">
+                                                <i class="fa-solid fa-check me-1"></i>Duyệt
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        {% if status != 'rejected' %}
+                                        <form method="POST" action="{{ url_for('review_teacher_registration', user_id=teacher.id, action='reject') }}">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                            <button class="btn btn-sm btn-outline-danger rounded-pill px-3" type="submit" title="Từ chối">
+                                                <i class="fa-solid fa-xmark me-1"></i>Từ chối
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fa-regular fa-folder-open fs-2 mb-2"></i>
+                    <div>{{ label }}</div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Feature Flags -->
+    <section class="admin-panel-card p-3 p-md-4 mb-4" id="featureFlagsSection">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
                 <h3 class="h5 fw-bold mb-1">
                     <i class="fa-solid fa-toggle-on me-2 text-success"></i>Feature Flags (Bật/Tắt tính năng động)
                 </h3>
-                <p class="text-muted mb-0">
+                <p class="text-muted small mb-0">
                     Thay đổi trạng thái tính năng ngay lúc đang chạy (runtime) không cần build hay khởi động lại server.
                 </p>
             </div>
@@ -117,14 +151,14 @@
             </span>
         </div>
 
-        <div id="featureFlagFeedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+        <div id="featureFlagFeedback" class="alert d-none py-2 px-3 small mb-3 rounded-3" role="alert"></div>
 
-        <div class="bg-body shadow-sm rounded-2 overflow-hidden">
+        <div class="rounded-3 border overflow-hidden">
             <div class="list-group list-group-flush">
                 {% for flag in feature_flags %}
-                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-3 bg-body">
-                    <div>
-                        <div class="d-flex align-items-center gap-2">
+                <div class="list-group-item d-flex justify-content-between align-items-center gap-3 py-3 px-3 bg-body">
+                    <div class="min-w-0">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="fw-semibold">{{ flag.label }}</span>
                             <span
                                 class="badge {{ 'text-bg-success' if flag.enabled else 'text-bg-secondary' }}"
@@ -137,7 +171,7 @@
                             <code class="ms-1">{{ flag.name }}</code>
                         </div>
                     </div>
-                    <div class="form-check form-switch m-0">
+                    <div class="form-check form-switch m-0 flex-shrink-0">
                         <input
                             class="form-check-input feature-flag-toggle"
                             type="checkbox"
@@ -154,15 +188,16 @@
         </div>
     </section>
 
-    <section class="mt-5 pt-4 border-top">
+    <!-- Trạng thái bản cài & sao lưu -->
+    <section class="admin-panel-card p-3 p-md-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
                 <h3 class="h5 fw-bold mb-1"><i class="fa-solid fa-sliders me-2 text-primary"></i>Trạng thái bản cài</h3>
-                <p class="text-muted mb-0">Thông tin cần thiết khi kiểm tra và sao lưu ứng dụng.</p>
+                <p class="text-muted small mb-0">Thông tin cần thiết khi kiểm tra vận hành và sao lưu ứng dụng.</p>
             </div>
             <form method="POST" action="{{ url_for('admin_backup_database') }}">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-primary rounded-pill px-4" type="submit">
+                <button class="btn btn-primary rounded-pill px-4 fw-semibold" type="submit">
                     <i class="fa-solid fa-database me-2"></i>Sao lưu dữ liệu
                 </button>
             </form>
@@ -170,14 +205,14 @@
 
         <div class="row g-3">
             <div class="col-sm-6 col-lg-3">
-                <div class="h-100 bg-body shadow-sm rounded-2 p-3 border-start border-4 border-primary">
+                <div class="h-100 bg-body-tertiary rounded-3 p-3 border-start border-4 border-primary">
                     <div class="text-muted small">Phiên bản</div>
                     <div class="fw-bold mt-1">{{ system_info.version }}</div>
-                    <div class="small text-muted">{{ 'Bản Windows đóng gói' if system_info.is_packaged else 'Chế độ phát triển' }}</div>
+                    <div class="small text-muted">{{ 'Bản Windows đóng gói' if system_info.is_packaged else 'Chế độ máy chủ' }}</div>
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="h-100 bg-body shadow-sm rounded-2 p-3 border-start border-4 {{ 'border-success' if system_info.latex_available else 'border-warning' }}">
+                <div class="h-100 bg-body-tertiary rounded-3 p-3 border-start border-4 {{ 'border-success' if system_info.latex_available else 'border-warning' }}">
                     <div class="text-muted small">Xuất PDF</div>
                     <div class="fw-bold mt-1">{{ 'Sẵn sàng' if system_info.latex_available else 'Chưa có MiKTeX' }}</div>
                     {% if system_info.latex_available %}
@@ -188,14 +223,14 @@
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="h-100 bg-body shadow-sm rounded-2 p-3 border-start border-4 border-info">
+                <div class="h-100 bg-body-tertiary rounded-3 p-3 border-start border-4 border-info">
                     <div class="text-muted small">Database</div>
                     <div class="fw-bold mt-1">{{ (system_info.database_size_mb|string + ' MB') if system_info.is_sqlite else 'Đã kết nối' }}</div>
                     <div class="small text-muted">{{ system_info.database_backend }}</div>
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="h-100 bg-body shadow-sm rounded-2 p-3 border-start border-4 border-secondary">
+                <div class="h-100 bg-body-tertiary rounded-3 p-3 border-start border-4 border-secondary">
                     <div class="text-muted small">Bản sao lưu</div>
                     <div class="fw-bold mt-1">{{ system_info.backup_count }} bản</div>
                     <div class="small text-muted text-truncate" title="{{ system_info.latest_backup }}">
@@ -219,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showFeedback(message, type) {
         if (!feedbackEl) return;
-        feedbackEl.className = `alert alert-${type} py-2 px-3 small mb-3`;
+        feedbackEl.className = `alert alert-${type} py-2 px-3 small mb-3 rounded-3`;
         feedbackEl.textContent = message;
     }
 

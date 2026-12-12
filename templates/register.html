@@ -1,163 +1,207 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="container d-flex justify-content-center align-items-center mt-4 mb-5" style="min-height: 75vh;" data-aos="fade-up">
-    <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 w-100 bg-body" style="max-width: 850px;">
+<div class="container py-4 py-md-5" data-aos="fade-up">
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden mx-auto bg-body" style="max-width: 1080px;">
+        <div class="row g-0">
 
-        <div class="mb-4 d-flex align-items-center justify-content-between">
-            <a href="/login" class="text-decoration-none fw-bold text-primary hover-opacity">
-                <i class="fa-solid fa-chevron-left me-1"></i> Quay lại
-            </a>
-            <h4 class="fw-bold text-primary mb-0 d-none d-sm-block text-uppercase">Giải Tích HUST</h4>
-        </div>
+            <!-- Cột trái: Navy Brand Panel thay đổi động theo vai trò -->
+            <div class="col-lg-5 p-4 p-md-5 d-flex flex-column justify-content-between text-white auth-brand-panel">
+                <div>
+                    <a href="/login" class="d-inline-flex align-items-center text-white text-decoration-none small opacity-75 mb-4">
+                        <i class="fa-solid fa-arrow-left me-2"></i>Quay lại đăng nhập
+                    </a>
 
-        <div class="d-none d-md-flex justify-content-between align-items-center mb-5 position-relative text-center px-4">
-            <div class="position-absolute top-50 start-0 end-0 translate-middle-y bg-secondary opacity-25" style="height: 2px; z-index: 1;"></div>
-
-            <div class="position-relative z-2 bg-body px-3">
-                <div class="text-primary fw-bold mb-1">
-                    <i class="fa-regular fa-user fs-4 mb-2 d-block"></i> Đăng ký
-                </div>
-                <small class="text-muted">Nhập thông tin đăng ký</small>
-            </div>
-
-            <div class="position-relative z-2 bg-body px-3 opacity-50">
-                <div class="text-muted fw-bold mb-1">
-                    <i class="fa-solid fa-shield-halved fs-4 mb-2 d-block"></i> Xác nhận
-                </div>
-                <small class="text-muted">Đăng nhập hệ thống</small>
-            </div>
-
-            <div class="position-relative z-2 bg-body px-3 opacity-50">
-                <div class="text-muted fw-bold mb-1">
-                    <i class="fa-regular fa-circle-check fs-4 mb-2 d-block"></i> Hoàn thành
-                </div>
-                <small class="text-muted">Bắt đầu học tập</small>
-            </div>
-        </div>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 border-0 shadow-sm" role="alert">
-                        <i class="fa-solid fa-circle-exclamation me-2"></i>{{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-3 d-block"
+                         style="width: 48px; height: 48px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);">
+                        <i class="fa-solid fa-user-plus fs-4 text-warning"></i>
                     </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
 
-        <form method="POST" action="/register" id="registerForm">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <div class="row g-4 mb-4">
+                    <h2 class="fw-bold mb-2">Tạo tài khoản mới</h2>
+                    <p class="hero-subtitle small mb-4" id="rolePanelSubtitle">
+                        Tham gia nền tảng ôn luyện và thi trắc nghiệm Giải tích dành riêng cho sinh viên Bách Khoa.
+                    </p>
 
-                <div class="col-12">
-                    <label class="form-label fw-bold text-body">Loại tài khoản <span class="text-danger">*</span></label>
-                    <div class="btn-group w-100" role="group" aria-label="Chọn loại tài khoản">
-                        <input type="radio" class="btn-check" name="role" id="roleStudent" value="student"
-                            {{ 'checked' if form_data.role != 'teacher' else '' }}>
-                        <label class="btn btn-outline-primary py-3 fw-bold" for="roleStudent">
-                            <i class="fa-solid fa-user-graduate me-2"></i>Sinh viên
-                        </label>
-                        <input type="radio" class="btn-check" name="role" id="roleTeacher" value="teacher"
-                            {{ 'checked' if form_data.role == 'teacher' else '' }}>
-                        <label class="btn btn-outline-primary py-3 fw-bold" for="roleTeacher">
-                            <i class="fa-solid fa-chalkboard-user me-2"></i>Giảng viên
-                        </label>
+                    <!-- Quyền lợi Sinh viên -->
+                    <div id="studentBenefits" class="d-flex flex-column gap-3">
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-door-open text-warning me-2"></i>Vào lớp bằng mã tức thì</div>
+                            <div class="small arch-subtext">Tham gia các lớp Giải tích của giảng viên và nhận thông báo bài tập mới.</div>
+                        </div>
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-stopwatch text-info me-2"></i>Làm bài bấm giờ &amp; tự lưu</div>
+                            <div class="small arch-subtext">Tự động lưu đáp án, chấm điểm ngay sau khi nộp và hiển thị công thức rõ nét.</div>
+                        </div>
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-medal text-success me-2"></i>Lịch học &amp; Huy hiệu tiến bộ</div>
+                            <div class="small arch-subtext">Theo dõi hạn nộp bài tập trực quan và tích lũy huy hiệu qua từng mốc hoàn thành.</div>
+                        </div>
                     </div>
-                    <small class="text-muted" id="roleHelpText">Tài khoản giảng viên cần được quản trị viên phê duyệt trước khi đăng nhập.</small>
+
+                    <!-- Quyền lợi Giảng viên -->
+                    <div id="teacherBenefits" class="d-none flex-column gap-3">
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i>Sinh đa mã đề tự động</div>
+                            <div class="small arch-subtext">Tạo đề ngẫu nhiên theo ma trận chủ đề hoặc soạn đề tùy chỉnh từ mẫu LaTeX.</div>
+                        </div>
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-file-pdf text-info me-2"></i>Ngân hàng đề &amp; Xuất PDF</div>
+                            <div class="small arch-subtext">Lưu đề đã kiểm duyệt, xuất file PDF/TEX chuẩn in ấn và giao trực tiếp cho lớp.</div>
+                        </div>
+                        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);">
+                            <div class="fw-bold small mb-1"><i class="fa-solid fa-shield-check text-success me-2"></i>Xác minh tài khoản Giảng viên</div>
+                            <div class="small arch-subtext">Sau khi gửi đăng ký, quản trị viên sẽ phê duyệt trước khi bạn đăng nhập quản lý lớp.</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="col-12">
-                    <label class="form-label fw-bold text-body">Họ và tên <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control bg-body-tertiary text-body border-0 shadow-sm py-3 px-4 rounded-3"
-                        name="full_name" value="{{ form_data.full_name }}" minlength="2" maxlength="150"
-                        autocomplete="name" placeholder="VD: Nguyễn Văn An" required>
-                    <small class="text-muted">Tên này sẽ hiển thị trong lớp học, bài nộp và bảng điểm.</small>
+                <div class="mt-4 pt-3 border-top border-white border-opacity-25 small arch-subtext">
+                    Đã có tài khoản?
+                    <a href="/login" class="text-warning fw-bold text-decoration-none ms-1">Đăng nhập ngay &rarr;</a>
+                </div>
+            </div>
+
+            <!-- Cột phải: Form đăng ký tinh gọn -->
+            <div class="col-lg-7 p-4 p-md-5 bg-body">
+                <div class="mb-4">
+                    <span class="section-eyebrow mb-2">
+                        <i class="fa-solid fa-id-card"></i>Thông tin đăng ký
+                    </span>
+                    <h3 class="fw-bold mt-2 mb-1">Hoàn thiện hồ sơ của bạn</h3>
+                    <p class="text-muted small mb-0">Chọn vai trò phù hợp và điền các trường bắt buộc (<span class="text-danger">*</span>).</p>
                 </div>
 
-                <div class="col-12">
-                    <label class="form-label fw-bold text-body">Tên đăng nhập <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control bg-body-tertiary text-body border-0 shadow-sm py-3 px-4 rounded-3"
-                        name="username" value="{{ form_data.username }}" minlength="3" maxlength="50"
-                        pattern="[a-z0-9._-]+" autocomplete="username" placeholder="VD: nguyen.van.a" required>
-                    <small class="text-muted">Chỉ dùng để đăng nhập. Dùng chữ thường không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.</small>
-                </div>
+                <form method="POST" action="/register" id="registerForm">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
 
-                <div class="col-md-6">
-                    <label class="form-label fw-bold text-body">Mật khẩu mới <span class="text-danger">*</span></label>
-                    <div class="input-group shadow-sm rounded-3 overflow-hidden border-0">
-                        <input type="password" id="registerPassword" class="form-control bg-body-tertiary text-body border-0 py-3 px-4"
-                            name="password" minlength="8" maxlength="128" autocomplete="new-password"
-                            placeholder="Ít nhất 8 ký tự, có chữ và số" required>
-                        <button type="button" class="btn bg-body-tertiary border-0 text-muted pe-3" onclick="togglePassword('registerPassword', this)" title="Hiện hoặc ẩn mật khẩu">
-                            <i class="fa-regular fa-eye"></i>
+                    <!-- 1. Chọn vai trò kiểu Card -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-uppercase text-muted">Loại tài khoản <span class="text-danger">*</span></label>
+                        <div class="row g-2" role="group" aria-label="Chọn loại tài khoản">
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="role" id="roleStudent" value="student"
+                                    {{ 'checked' if form_data.role != 'teacher' else '' }}>
+                                <label class="role-choice-card" for="roleStudent">
+                                    <span class="stat-icon-box" style="width: 40px; height: 40px; background: #dbeafe; color: #1d4ed8;">
+                                        <i class="fa-solid fa-user-graduate"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold lh-sm">Sinh viên</div>
+                                        <div class="small text-muted">Vào lớp &amp; làm bài ngay</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="role" id="roleTeacher" value="teacher"
+                                    {{ 'checked' if form_data.role == 'teacher' else '' }}>
+                                <label class="role-choice-card" for="roleTeacher">
+                                    <span class="stat-icon-box" style="width: 40px; height: 40px; background: #fef3c7; color: #b45309;">
+                                        <i class="fa-solid fa-chalkboard-user"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold lh-sm">Giảng viên</div>
+                                        <div class="small text-muted">Tạo lớp &amp; sinh đề thi</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2" id="roleHelpText">
+                            <i class="fa-solid fa-circle-info text-primary me-1"></i>Tài khoản giảng viên cần được quản trị viên phê duyệt trước khi đăng nhập.
+                        </small>
+                    </div>
+
+                    <!-- 2. Thông tin tài khoản -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="registerFullName">Họ và tên <span class="text-danger">*</span></label>
+                            <input type="text" id="registerFullName" class="form-control register-input"
+                                name="full_name" value="{{ form_data.full_name }}" minlength="2" maxlength="150"
+                                autocomplete="name" placeholder="VD: Nguyễn Văn An" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="registerUsername">Tên đăng nhập <span class="text-danger">*</span></label>
+                            <input type="text" id="registerUsername" class="form-control register-input"
+                                name="username" value="{{ form_data.username }}" minlength="3" maxlength="50"
+                                pattern="[a-z0-9._-]+" autocomplete="username" placeholder="VD: nguyen.van.a" required>
+                            <div class="form-text">Chữ thường không dấu, số, dấu chấm, gạch dưới/ngang.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="registerPassword">Mật khẩu mới <span class="text-danger">*</span></label>
+                            <div class="input-group register-input-group">
+                                <input type="password" id="registerPassword" class="form-control text-body"
+                                    name="password" minlength="8" maxlength="128" autocomplete="new-password"
+                                    placeholder="Ít nhất 8 ký tự, có chữ và số" required>
+                                <button type="button" class="btn border-0 text-muted pe-3" onclick="togglePassword('registerPassword', this)"
+                                    title="Hiện hoặc ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength-track mt-2">
+                                <div class="password-strength-fill" id="passwordStrengthFill"></div>
+                            </div>
+                            <div class="small mt-1 text-muted" id="passwordStrengthLabel">Ít nhất 8 ký tự, gồm cả chữ và số.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="registerPasswordConfirm">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                            <div class="input-group register-input-group">
+                                <input type="password" id="registerPasswordConfirm" class="form-control text-body"
+                                    name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password"
+                                    placeholder="Nhập lại mật khẩu" required>
+                                <button type="button" class="btn border-0 text-muted pe-3" onclick="togglePassword('registerPasswordConfirm', this)"
+                                    title="Hiện hoặc ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="small mt-2 text-muted" id="passwordMatchLabel">Nhập lại chính xác mật khẩu bên trên.</div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Thông tin Sinh viên -->
+                    <div id="studentProfileFields" class="pt-3 mt-3 border-top">
+                        <div class="small fw-bold text-uppercase text-muted mb-3">
+                            <i class="fa-solid fa-school me-1 text-primary"></i>Thông tin sinh viên
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small" for="registerStudentCode">Mã số sinh viên <span class="text-danger">*</span></label>
+                                <input type="text" id="registerStudentCode" class="form-control register-input"
+                                    name="student_code" value="{{ form_data.student_code }}" minlength="5" maxlength="30"
+                                    pattern="[A-Za-z0-9-]+" placeholder="VD: 20237335" data-student-required required>
+                            </div>
+
+                            <div class="col-md-7">
+                                <label class="form-label fw-semibold small" for="registerSchool">Tên trường <span class="text-danger">*</span></label>
+                                <input type="text" id="registerSchool" class="form-control register-input"
+                                    name="school_name" value="{{ form_data.school_name }}" list="schoolSuggestions"
+                                    minlength="2" maxlength="200" placeholder="Nhập hoặc chọn tên trường" data-student-required required>
+                                <datalist id="schoolSuggestions">
+                                    <option value="Đại học Bách Khoa Hà Nội"></option>
+                                </datalist>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small" for="registerMajor">Chuyên ngành <span class="text-danger">*</span></label>
+                                <input type="text" id="registerMajor" class="form-control register-input"
+                                    name="major" value="{{ form_data.major }}" minlength="2" maxlength="150"
+                                    placeholder="VD: Toán - Tin / Khoa học máy tính" data-student-required required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4 pt-2">
+                        <button type="submit" class="btn btn-register btn-lg py-3 rounded-pill fw-bold shadow">
+                            <i class="fa-regular fa-circle-check me-2"></i>Hoàn tất đăng ký
                         </button>
                     </div>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label fw-bold text-body">Nhập lại mật khẩu <span class="text-danger">*</span></label>
-                    <div class="input-group shadow-sm rounded-3 overflow-hidden border-0">
-                        <input type="password" id="registerPasswordConfirm" class="form-control bg-body-tertiary text-body border-0 py-3 px-4"
-                            name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password"
-                            placeholder="Nhập lại mật khẩu" required>
-                        <button type="button" class="btn bg-body-tertiary border-0 text-muted pe-3" onclick="togglePassword('registerPasswordConfirm', this)" title="Hiện hoặc ẩn mật khẩu">
-                            <i class="fa-regular fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="col-12" id="studentProfileFields">
-                <div class="row g-4">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold text-body">Mã số sinh viên <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control bg-body-tertiary text-body border-0 shadow-sm py-3 px-4 rounded-3"
-                        name="student_code" value="{{ form_data.student_code }}" minlength="5" maxlength="30"
-                        pattern="[A-Za-z0-9-]+" placeholder="VD: 20237335" data-student-required required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label fw-bold text-body">Tên trường <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control bg-body-tertiary text-body border-0 shadow-sm py-3 px-4 rounded-3"
-                        name="school_name" value="{{ form_data.school_name }}" list="schoolSuggestions"
-                        minlength="2" maxlength="200" placeholder="Nhập hoặc chọn tên trường" data-student-required required>
-                    <datalist id="schoolSuggestions">
-                        <option value="Đại học Bách Khoa Hà Nội"></option>
-                    </datalist>
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label fw-bold text-body">Tên ngành <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control bg-body-tertiary text-body border-0 shadow-sm py-3 px-4 rounded-3"
-                        name="major" value="{{ form_data.major }}" minlength="2" maxlength="150"
-                        placeholder="VD: Khoa học máy tính" data-student-required required>
-                </div>
-                </div>
-                </div>
-
+                </form>
             </div>
 
-            <div class="text-center mt-5">
-                <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-bold shadow hover-lift" style="min-width: 250px;">
-                    <i class="fa-regular fa-circle-check me-2"></i>Đăng ký
-                </button>
-            </div>
-        </form>
-
+        </div>
     </div>
 </div>
-
-<style>
-    /* Các hiệu ứng phụ trợ */
-    .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-    .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
-    .hover-opacity:hover { opacity: 0.8; }
-    
-    /* Đồng bộ màu nền các ô input ở chế độ Sáng/Tối */
-    [data-bs-theme="dark"] .bg-body-tertiary { background-color: #2b3035 !important; }
-    [data-bs-theme="dark"] .form-control::placeholder { color: #8c9297 !important; }
-</style>
 
 <script>
     function togglePassword(inputId, button) {
@@ -172,10 +216,85 @@
     function updateRoleFields() {
         const isStudent = document.getElementById('roleStudent').checked;
         const studentFields = document.getElementById('studentProfileFields');
+        const studentBenefits = document.getElementById('studentBenefits');
+        const teacherBenefits = document.getElementById('teacherBenefits');
+        const roleSubtitle = document.getElementById('rolePanelSubtitle');
+        const roleHelp = document.getElementById('roleHelpText');
+
         studentFields.classList.toggle('d-none', !isStudent);
         studentFields.querySelectorAll('[data-student-required]').forEach((input) => {
             input.required = isStudent;
         });
+
+        studentBenefits.classList.toggle('d-none', !isStudent);
+        studentBenefits.classList.toggle('d-flex', isStudent);
+        teacherBenefits.classList.toggle('d-none', isStudent);
+        teacherBenefits.classList.toggle('d-flex', !isStudent);
+
+        if (isStudent) {
+            roleSubtitle.textContent = 'Tham gia nền tảng ôn luyện và thi trắc nghiệm Giải tích dành riêng cho sinh viên Bách Khoa.';
+            roleHelp.innerHTML = '<i class="fa-solid fa-circle-check text-success me-1"></i>Tài khoản sinh viên được kích hoạt ngay sau khi đăng ký.';
+        } else {
+            roleSubtitle.textContent = 'Không gian soạn đề thi Giải tích tự động, quản lý lớp học và thống kê điểm số cho giảng viên.';
+            roleHelp.innerHTML = '<i class="fa-solid fa-circle-info text-warning me-1"></i>Tài khoản giảng viên cần được quản trị viên phê duyệt trước khi đăng nhập.';
+        }
+    }
+
+    function updatePasswordStrength() {
+        const val = document.getElementById('registerPassword').value || '';
+        const fill = document.getElementById('passwordStrengthFill');
+        const label = document.getElementById('passwordStrengthLabel');
+        if (!val) {
+            fill.style.width = '0%';
+            label.className = 'small mt-1 text-muted';
+            label.textContent = 'Ít nhất 8 ký tự, gồm cả chữ và số.';
+            return;
+        }
+        let score = 0;
+        if (val.length >= 8) score += 1;
+        if (/[A-Za-z]/.test(val) && /\d/.test(val)) score += 1;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 1;
+        if (/[^A-Za-z0-9]/.test(val) || val.length >= 12) score += 1;
+
+        if (score <= 1) {
+            fill.style.width = '30%';
+            fill.style.backgroundColor = '#ef4444';
+            label.className = 'small mt-1 text-danger';
+            label.textContent = 'Mật khẩu yếu — cần ít nhất 8 ký tự gồm cả chữ và số.';
+        } else if (score === 2) {
+            fill.style.width = '65%';
+            fill.style.backgroundColor = '#f59e0b';
+            label.className = 'small mt-1 text-warning-emphasis';
+            label.textContent = 'Đạt yêu cầu — thêm chữ hoa hoặc ký tự đặc biệt sẽ an toàn hơn.';
+        } else {
+            fill.style.width = '100%';
+            fill.style.backgroundColor = '#10b981';
+            label.className = 'small mt-1 text-success';
+            label.textContent = 'Mật khẩu mạnh!';
+        }
+    }
+
+    function updatePasswordMatch() {
+        const password = document.getElementById('registerPassword').value;
+        const confirmInput = document.getElementById('registerPasswordConfirm');
+        const confirmVal = confirmInput.value;
+        const matchLabel = document.getElementById('passwordMatchLabel');
+
+        if (!confirmVal) {
+            confirmInput.setCustomValidity('');
+            matchLabel.className = 'small mt-2 text-muted';
+            matchLabel.textContent = 'Nhập lại chính xác mật khẩu bên trên.';
+            return;
+        }
+        if (password === confirmVal) {
+            confirmInput.setCustomValidity('');
+            matchLabel.className = 'small mt-2 text-success';
+            matchLabel.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i>Mật khẩu khớp.';
+        } else {
+            confirmInput.setCustomValidity('Mật khẩu nhập lại không khớp.');
+            matchLabel.className = 'small mt-2 text-danger';
+            matchLabel.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i>Mật khẩu nhập lại chưa khớp.';
+        }
     }
 
     document.querySelectorAll('input[name="role"]').forEach((input) => {
@@ -183,23 +302,18 @@
     });
     updateRoleFields();
 
+    document.getElementById('registerPassword').addEventListener('input', () => {
+        updatePasswordStrength();
+        updatePasswordMatch();
+    });
+    document.getElementById('registerPasswordConfirm').addEventListener('input', updatePasswordMatch);
+
     document.getElementById('registerForm').addEventListener('submit', (event) => {
-        const password = document.getElementById('registerPassword');
-        const confirmPassword = document.getElementById('registerPasswordConfirm');
-        confirmPassword.setCustomValidity(
-            password.value === confirmPassword.value ? '' : 'Mật khẩu nhập lại không khớp.'
-        );
+        updatePasswordMatch();
         if (!event.currentTarget.checkValidity()) {
             event.preventDefault();
             event.currentTarget.reportValidity();
         }
-    });
-
-    document.getElementById('registerPasswordConfirm').addEventListener('input', (event) => {
-        const password = document.getElementById('registerPassword').value;
-        event.currentTarget.setCustomValidity(
-            password === event.currentTarget.value ? '' : 'Mật khẩu nhập lại không khớp.'
-        );
     });
 </script>
 
