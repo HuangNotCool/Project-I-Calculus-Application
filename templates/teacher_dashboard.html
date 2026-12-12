@@ -22,38 +22,40 @@
 </style>
 
 
-<div class="row mt-4" data-aos="fade-up">
+<div class="row mt-4 px-2 px-lg-4 mx-0 mb-4" data-aos="fade-up">
     <!-- THÊM ID sidebarMenu ĐỂ ĐIỀU KHIỂN ẨN/HIỆN -->
     <div class="col-lg-3 mb-4 transition-all" id="sidebarMenu">
-        <div class="card shadow-sm border-0 rounded-4 sticky-top bg-body" style="top: 100px;">
-            <div class="card-header text-white text-center py-4 border-0 rounded-top-4"
-                style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
-                <i class="fa-solid fa-chalkboard-user display-4 mb-2"></i>
-                <h5 class="mb-0 fw-bold">Khu vực Giảng viên</h5>
-                <span class="badge bg-light text-primary mt-2 px-3 py-1 rounded-pill">{{ current_user.display_name }}</span>
+        <div class="card dashboard-sidebar-card sticky-top bg-body overflow-hidden" style="top: 96px;">
+            <div class="card-header dashboard-hero-navy text-white text-center py-4 border-0 rounded-0" style="border-radius: 0 !important; box-shadow: none;">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                     style="width: 56px; height: 56px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);">
+                    <i class="fa-solid fa-chalkboard-user fs-3 text-warning"></i>
+                </div>
+                <h5 class="mb-0 fw-bold text-white">Khu vực Giảng viên</h5>
+                <span class="badge rounded-pill mt-2 px-3 py-1 fw-semibold" style="background: rgba(255,255,255,0.18); color: #f8fafc;">{{ current_user.display_name }}</span>
             </div>
 
-            <div class="list-group list-group-flush nav nav-pills p-2" role="tablist">
-                <a class="list-group-item list-group-item-action fw-bold py-3 mb-1 rounded-3 border-0"
+            <div class="list-group list-group-flush nav nav-pills dashboard-sidebar-nav p-3" role="tablist">
+                <a class="list-group-item list-group-item-action"
                     id="nav-class-tab" data-bs-toggle="pill" href="#tab-class-management" role="tab">
-                    <i class="fa-solid fa-users-chalkboard me-2"></i> Quản lý Lớp học
+                    <i class="fa-solid fa-users-chalkboard"></i> Quản lý Lớp học
                 </a>
-                <a class="list-group-item list-group-item-action active fw-bold py-3 mb-1 rounded-3 border-0"
+                <a class="list-group-item list-group-item-action active"
                     id="nav-exam-tab" data-bs-toggle="pill" href="#tab-exam-generator" role="tab">
-                    <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Trình Sinh Đề Tự Động
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Trình Sinh Đề Tự Động
                 </a>
-                <a class="list-group-item list-group-item-action fw-bold py-3 rounded-3 border-0"
+                <a class="list-group-item list-group-item-action"
                     id="nav-exam-bank-tab" data-bs-toggle="pill" href="#tab-exam-bank" role="tab">
-                    <i class="fa-solid fa-database me-2"></i> Ngân hàng đề thi
+                    <i class="fa-solid fa-database"></i> Ngân hàng đề thi
                 </a>
             </div>
 
             <!-- KHU VỰC TẢI FILE MẪU -->
-            <hr class="mx-3 mt-1 mb-3 border-secondary-subtle">
+            <hr class="mx-3 mt-0 mb-3 border-secondary-subtle">
             <div class="px-3 pb-3">
-                <div class="text-muted fw-bold small text-uppercase mb-3"><i class="fa-solid fa-file-arrow-down me-2"></i>Tải file mẫu</div>
-                <a href="/download/sample/fami-exam.cls" class="btn btn-outline-secondary w-100 mb-2 text-start px-3 fw-bold bg-body-tertiary feature-card-hover" style="color: #c92a2a; border-color: #dee2e6;">
-                    <i class="fa-solid fa-download me-2"></i>fami-exam.cls
+                <div class="text-muted fw-bold small text-uppercase mb-2"><i class="fa-solid fa-file-arrow-down me-2"></i>Tải file mẫu</div>
+                <a href="/download/sample/fami-exam.cls" class="btn btn-outline-secondary w-100 text-start px-3 fw-semibold rounded-3 bg-body-tertiary feature-card-hover">
+                    <i class="fa-solid fa-download me-2 text-danger"></i>fami-exam.cls
                 </a>
             </div>
         </div>
@@ -64,12 +66,11 @@
         <div class="tab-content" id="teacherTabContent">
 
             <div class="tab-pane fade" id="tab-class-management" role="tabpanel">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3 class="fw-bold text-primary mb-0"><i class="fa-solid fa-chalkboard me-2"></i>Lớp Học Của Tôi
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <h3 class="fw-bold mb-0"><i class="fa-solid fa-chalkboard me-2 text-primary"></i>Lớp Học Của Tôi
                     </h3>
-                    <button class="btn px-4 py-2 rounded-pill fw-bold shadow-sm hover-lift"
-                        style="background-color: #ff6600; color: white;" data-bs-toggle="modal"
-                        data-bs-target="#createClassModal">
+                    <button class="btn btn-register px-4 py-2 rounded-pill fw-bold shadow-sm"
+                        data-bs-toggle="modal" data-bs-target="#createClassModal">
                         <i class="fa-solid fa-plus me-2"></i>Tạo Lớp Mới
                     </button>
                 </div>
@@ -125,8 +126,8 @@
                                         href="{{ url_for('teacher_class_detail', class_id=c.id) }}">
                                         <i class="fa-solid fa-chart-line me-1"></i>Quản lý lớp
                                     </a>
-                                    <button class="btn rounded-pill w-50 fw-bold text-white hover-lift"
-                                        style="background-color: #007bff;" onclick='openAssignExamModal({{ c.id }}, {{ c.name|tojson }})'>Giao Bài Tập</button>
+                                    <button class="btn btn-primary rounded-pill w-50 fw-bold hover-lift"
+                                        onclick='openAssignExamModal({{ c.id }}, {{ c.name|tojson }})'>Giao Bài Tập</button>
                                 </div>
                             </div>
                         </div>

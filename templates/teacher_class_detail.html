@@ -4,18 +4,25 @@
 <style>
     .class-shell { max-width: 1440px; }
     .class-hero {
-        background: #075ecb;
-        color: #fff;
-        border-radius: 8px;
+        border-radius: 20px;
     }
-    .metric-card { border-radius: 8px; }
+    .metric-card {
+        border-radius: 16px;
+        border: 1px solid var(--border-subtle) !important;
+        box-shadow: var(--shadow-soft) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-hover) !important;
+    }
     .metric-icon {
-        width: 42px;
-        height: 42px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 8px;
+        border-radius: 12px;
         flex: 0 0 auto;
     }
     .class-tabs .nav-link {
@@ -28,9 +35,9 @@
         white-space: nowrap;
     }
     .class-tabs .nav-link.active {
-        color: #0d6efd;
+        color: #1d4ed8;
         background: transparent;
-        border-bottom-color: #0d6efd;
+        border-bottom-color: #1d4ed8;
     }
     .gradebook-table th,
     .gradebook-table td {
@@ -60,30 +67,30 @@
         </a>
     </div>
 
-    <section class="class-hero p-4 p-lg-5 mb-4 shadow-sm">
+    <section class="class-hero dashboard-hero-navy p-4 p-lg-5 mb-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-4">
             <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-                    <span class="badge text-bg-light text-primary px-3 py-2 font-monospace" id="classCodeLabel">
+                    <span class="badge text-bg-light text-primary px-3 py-2 font-monospace rounded-pill" id="classCodeLabel">
                         {{ classroom.code }}
                     </span>
-                    <button type="button" class="btn btn-sm btn-outline-light" onclick="copyClassCode()" title="Sao chép mã lớp">
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2" onclick="copyClassCode()" title="Sao chép mã lớp">
                         <i class="fa-regular fa-copy"></i>
                     </button>
                     {% if classroom.join_policy == 'approval' %}
-                    <span class="badge bg-warning text-dark px-3 py-2">Cần duyệt thành viên</span>
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">Cần duyệt thành viên</span>
                     {% else %}
-                    <span class="badge bg-success px-3 py-2">Vào tự do bằng mã</span>
+                    <span class="badge bg-success px-3 py-2 rounded-pill">Vào tự do bằng mã</span>
                     {% endif %}
                 </div>
-                <h1 class="h2 fw-bold mb-2">{{ classroom.name }}</h1>
-                <p class="mb-0 opacity-75">{{ classroom.description or 'Chưa có mô tả lớp học.' }}</p>
+                <h1 class="h2 fw-bold mb-2 text-white">{{ classroom.name }}</h1>
+                <p class="mb-0 arch-subtext">{{ classroom.description or 'Chưa có mô tả lớp học.' }}</p>
             </div>
             <div class="class-actions d-flex gap-2 flex-wrap">
-                <button class="btn btn-light text-primary fw-bold" data-bs-toggle="modal" data-bs-target="#classSettingsModal">
+                <button class="btn btn-light text-primary fw-bold rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#classSettingsModal">
                     <i class="fa-solid fa-gear me-2"></i>Cài đặt
                 </button>
-                <a href="{{ url_for('teacher_dashboard') }}#tab-exam-bank" class="btn btn-outline-light fw-bold">
+                <a href="{{ url_for('teacher_dashboard') }}#tab-exam-bank" class="btn btn-register fw-bold rounded-pill px-4">
                     <i class="fa-solid fa-paper-plane me-2"></i>Giao đề
                 </a>
             </div>

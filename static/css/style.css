@@ -1051,6 +1051,91 @@ footer {
     box-shadow: var(--shadow-soft);
 }
 
+/* --- UNIFIED DASHBOARD SYSTEM (STUDENT / TEACHER / CLASS DETAIL) --- */
+.dashboard-hero-navy {
+    background:
+        radial-gradient(circle at 92% 18%, rgba(245, 158, 11, 0.2), transparent 36%),
+        radial-gradient(circle at 8% 85%, rgba(56, 189, 248, 0.18), transparent 38%),
+        linear-gradient(135deg, #091a33 0%, #123462 56%, #1d4ed8 100%) !important;
+    color: #f8fafc !important;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 34px rgba(9, 26, 51, 0.2);
+}
+
+.dashboard-sidebar-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--shadow-soft) !important;
+}
+
+.dashboard-sidebar-nav .list-group-item {
+    border: 0 !important;
+    border-radius: 12px !important;
+    padding: 0.72rem 0.95rem !important;
+    margin-bottom: 0.35rem;
+    color: var(--text-heading) !important;
+    background: transparent;
+    font-weight: 600;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+}
+
+.dashboard-sidebar-nav .list-group-item:hover {
+    background: rgba(29, 78, 216, 0.08);
+    color: var(--primary-blue) !important;
+}
+
+.dashboard-sidebar-nav .list-group-item.active {
+    background: linear-gradient(135deg, #0f294a 0%, #1d4ed8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px rgba(29, 78, 216, 0.28);
+}
+
+[data-bs-theme="dark"] .dashboard-sidebar-nav .list-group-item {
+    color: #e2e8f0 !important;
+}
+
+[data-bs-theme="dark"] .dashboard-sidebar-nav .list-group-item:hover {
+    background: rgba(96, 165, 250, 0.14);
+    color: #93c5fd !important;
+}
+
+.daymai-grid-card {
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--shadow-soft) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    cursor: pointer;
+}
+
+.daymai-grid-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover) !important;
+    border-color: rgba(29, 78, 216, 0.32) !important;
+}
+
+@media (max-width: 991.98px) {
+    .dashboard-sidebar-nav {
+        flex-direction: row !important;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        gap: 0.45rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .dashboard-sidebar-nav .list-group-item {
+        margin-bottom: 0 !important;
+        flex: 0 0 auto;
+        font-size: 0.88rem;
+        padding: 0.58rem 0.9rem !important;
+    }
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
