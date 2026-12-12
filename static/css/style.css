@@ -877,3 +877,68 @@ footer {
     }
 }
 
+/* --- INTERACTIVE TOPIC CARDS, FAQ & ACCESSIBILITY (UI-UX PRO MAX) --- */
+.topic-card-btn {
+    cursor: pointer;
+    appearance: none;
+    color: inherit;
+    font: inherit;
+}
+
+.topic-card-btn .topic-try-hint {
+    opacity: 0.85;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.topic-card-btn:hover .topic-try-hint {
+    opacity: 1;
+    transform: translateX(3px);
+}
+
+.faq-accordion {
+    border: 1px solid var(--border-subtle);
+}
+
+.faq-accordion .accordion-button {
+    padding: 1.05rem 1.25rem;
+    font-size: 0.98rem;
+}
+
+.faq-accordion .accordion-button:not(.collapsed) {
+    background-color: rgba(29, 78, 216, 0.08);
+    color: var(--primary-navy);
+}
+
+[data-bs-theme="dark"] .faq-accordion .accordion-button:not(.collapsed) {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+}
+
+.navbar-custom .btn.rounded-circle {
+    min-width: 42px;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+

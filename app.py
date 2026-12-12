@@ -3531,6 +3531,8 @@ def admin_dashboard():
         'is_packaged': bool(getattr(sys, 'frozen', False)),
         'latex_available': latex_available,
         'latex_engine': latex_engine or '',
+        'is_sqlite': is_sqlite,
+        'database_backend': 'SQLite cục bộ' if is_sqlite else 'PostgreSQL (Cloud)',
         'database_size_mb': round(database_path.stat().st_size / (1024 * 1024), 2)
         if database_path and database_path.exists() else 0,
         'data_directory': str(INSTANCE_DIR),

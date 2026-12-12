@@ -190,8 +190,8 @@
             <div class="col-sm-6 col-lg-3">
                 <div class="h-100 bg-body shadow-sm rounded-2 p-3 border-start border-4 border-info">
                     <div class="text-muted small">Database</div>
-                    <div class="fw-bold mt-1">{{ system_info.database_size_mb }} MB</div>
-                    <div class="small text-muted">SQLite cục bộ</div>
+                    <div class="fw-bold mt-1">{{ (system_info.database_size_mb|string + ' MB') if system_info.is_sqlite else 'Đã kết nối' }}</div>
+                    <div class="small text-muted">{{ system_info.database_backend }}</div>
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
