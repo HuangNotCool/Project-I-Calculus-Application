@@ -18,7 +18,9 @@ def test_security_headers_are_attached_on_responses(client):
     assert "default-src 'self'" in csp
     assert "object-src 'none'" in csp
     assert "frame-ancestors 'self'" in csp
-    assert 'max-age=31536000' in (response.headers.get('Strict-Transport-Security') or '')
+    hsts = response.headers.get('Strict-Transport-Security') or ''
+    assert 'max-age=31536000' in hsts
+    assert 'includeSubDomains' not in hsts
 
 
 def test_safe_eval_math_expr_allows_calculus_and_blocks_rce():

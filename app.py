@@ -704,7 +704,7 @@ def apply_security_headers(response):
         "object-src 'none'"
     )
     if request.is_secure or request.headers.get('X-Forwarded-Proto', '').lower() == 'https':
-        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
     return response
 
 
