@@ -10,7 +10,7 @@
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Chú thích & Cảnh báo",
+        "name": "Annotations & Alerts",
         "type": "dashboard"
       }
     ]
@@ -27,7 +27,7 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "01 · Trung tâm Giám sát (SRE)",
+      "title": "01 · Trung tâm Giám sát",
       "type": "link",
       "url": "/d/giaitich-overview"
     },
@@ -60,7 +60,7 @@
       "keepTime": false,
       "tags": [],
       "targetBlank": true,
-      "title": "Mở Web (huangcalculus.me)",
+      "title": "Web App",
       "type": "link",
       "url": "https://huangcalculus.me"
     }
@@ -77,7 +77,7 @@
       },
       "id": 200,
       "panels": [],
-      "title": "1. Cấu hình & Tài nguyên Khả dụng của Máy chủ Ứng dụng (Azure VM 1)",
+      "title": "1. Thông số máy chủ",
       "type": "row"
     },
     {
@@ -140,7 +140,7 @@
           "refId": "A"
         }
       ],
-      "title": "Số nhân vCPU",
+      "title": "vCPU",
       "type": "stat"
     },
     {
@@ -204,7 +204,7 @@
           "refId": "A"
         }
       ],
-      "title": "Tổng dung lượng RAM",
+      "title": "Tổng RAM",
       "type": "stat"
     },
     {
@@ -276,7 +276,7 @@
           "refId": "A"
         }
       ],
-      "title": "RAM còn trống (Khả dụng)",
+      "title": "RAM khả dụng",
       "type": "stat"
     },
     {
@@ -348,7 +348,7 @@
           "refId": "A"
         }
       ],
-      "title": "Ổ đĩa còn trống (/)",
+      "title": "Ổ đĩa trống",
       "type": "stat"
     },
     {
@@ -420,7 +420,7 @@
           "refId": "A"
         }
       ],
-      "title": "Hệ số tải CPU (1 phút)",
+      "title": "Load 1m",
       "type": "stat"
     },
     {
@@ -484,7 +484,7 @@
           "refId": "A"
         }
       ],
-      "title": "Thời gian Chạy liên tục",
+      "title": "Uptime",
       "type": "stat"
     },
     {
@@ -497,7 +497,7 @@
       },
       "id": 210,
       "panels": [],
-      "title": "2. Chi tiết Sử dụng CPU & Bộ nhớ RAM (Phương pháp USE)",
+      "title": "2. Tài nguyên CPU & RAM",
       "type": "row"
     },
     {
@@ -562,7 +562,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Ứng dụng (User)"
+              "options": "User"
             },
             "properties": [
               {
@@ -577,7 +577,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Hệ điều hành (System)"
+              "options": "System"
             },
             "properties": [
               {
@@ -592,7 +592,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Chờ đọc/ghi đĩa (I/O Wait)"
+              "options": "I/O Wait"
             },
             "properties": [
               {
@@ -607,7 +607,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Bị chia sẻ tài nguyên ảo hóa (Steal)"
+              "options": "Steal"
             },
             "properties": [
               {
@@ -652,7 +652,7 @@
           },
           "editorMode": "code",
           "expr": "avg(rate(node_cpu_seconds_total{job=\"giaitich_node_exporter\",mode=\"user\"}[1m])) * 100",
-          "legendFormat": "Ứng dụng (User)",
+          "legendFormat": "User",
           "range": true,
           "refId": "A"
         },
@@ -663,7 +663,7 @@
           },
           "editorMode": "code",
           "expr": "avg(rate(node_cpu_seconds_total{job=\"giaitich_node_exporter\",mode=\"system\"}[1m])) * 100",
-          "legendFormat": "Hệ điều hành (System)",
+          "legendFormat": "System",
           "range": true,
           "refId": "B"
         },
@@ -674,7 +674,7 @@
           },
           "editorMode": "code",
           "expr": "avg(rate(node_cpu_seconds_total{job=\"giaitich_node_exporter\",mode=\"iowait\"}[1m])) * 100",
-          "legendFormat": "Chờ đọc/ghi đĩa (I/O Wait)",
+          "legendFormat": "I/O Wait",
           "range": true,
           "refId": "C"
         },
@@ -685,12 +685,12 @@
           },
           "editorMode": "code",
           "expr": "avg(rate(node_cpu_seconds_total{job=\"giaitich_node_exporter\",mode=\"steal\"}[1m])) * 100",
-          "legendFormat": "Bị chia sẻ tài nguyên ảo hóa (Steal)",
+          "legendFormat": "Steal",
           "range": true,
           "refId": "D"
         }
       ],
-      "title": "Phân tách CPU theo Chế độ (Ứng dụng · Hệ điều hành · Chờ ổ đĩa · Hypervisor)",
+      "title": "Phân tách CPU",
       "type": "timeseries"
     },
     {
@@ -741,7 +741,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Đang sử dụng thực"
+              "options": "Đang dùng"
             },
             "properties": [
               {
@@ -756,7 +756,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Bộ đệm (Buffers)"
+              "options": "Buffers"
             },
             "properties": [
               {
@@ -771,7 +771,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Bộ nhớ đệm (Page Cache)"
+              "options": "Page Cache"
             },
             "properties": [
               {
@@ -786,7 +786,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Còn khả dụng"
+              "options": "Khả dụng"
             },
             "properties": [
               {
@@ -831,7 +831,7 @@
           },
           "editorMode": "code",
           "expr": "node_memory_MemTotal_bytes{job=\"giaitich_node_exporter\"} - node_memory_MemAvailable_bytes{job=\"giaitich_node_exporter\"}",
-          "legendFormat": "Đang sử dụng thực",
+          "legendFormat": "Đang dùng",
           "range": true,
           "refId": "A"
         },
@@ -842,7 +842,7 @@
           },
           "editorMode": "code",
           "expr": "node_memory_Buffers_bytes{job=\"giaitich_node_exporter\"}",
-          "legendFormat": "Bộ đệm (Buffers)",
+          "legendFormat": "Buffers",
           "range": true,
           "refId": "B"
         },
@@ -853,7 +853,7 @@
           },
           "editorMode": "code",
           "expr": "node_memory_Cached_bytes{job=\"giaitich_node_exporter\"}",
-          "legendFormat": "Bộ nhớ đệm (Page Cache)",
+          "legendFormat": "Page Cache",
           "range": true,
           "refId": "C"
         },
@@ -864,12 +864,12 @@
           },
           "editorMode": "code",
           "expr": "node_memory_MemAvailable_bytes{job=\"giaitich_node_exporter\"}",
-          "legendFormat": "Còn khả dụng",
+          "legendFormat": "Khả dụng",
           "range": true,
           "refId": "D"
         }
       ],
-      "title": "Phân bổ Bộ nhớ RAM (Đang dùng · Bộ đệm · Page Cache · Khả dụng)",
+      "title": "Phân bổ RAM",
       "type": "timeseries"
     },
     {
@@ -882,7 +882,7 @@
       },
       "id": 220,
       "panels": [],
-      "title": "3. Băng thông Mạng & Tốc độ Đọc/Ghi Ổ đĩa",
+      "title": "3. Mạng & Ổ đĩa",
       "type": "row"
     },
     {
@@ -890,7 +890,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Lưu lượng mạng đi vào (trục dương) và gửi ra (trục âm) theo chuẩn phòng điều hành NOC",
+      "description": "",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -932,7 +932,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Lưu lượng vào (RX)"
+              "options": "Inbound RX"
             },
             "properties": [
               {
@@ -947,7 +947,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Lưu lượng ra (TX)"
+              "options": "Outbound TX"
             },
             "properties": [
               {
@@ -996,7 +996,7 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(node_network_receive_bytes_total{job=\"giaitich_node_exporter\",device!=\"lo\"}[1m]))",
-          "legendFormat": "Lưu lượng vào (RX)",
+          "legendFormat": "Inbound RX",
           "range": true,
           "refId": "A"
         },
@@ -1007,12 +1007,12 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(node_network_transmit_bytes_total{job=\"giaitich_node_exporter\",device!=\"lo\"}[1m]))",
-          "legendFormat": "Lưu lượng ra (TX)",
+          "legendFormat": "Outbound TX",
           "range": true,
           "refId": "B"
         }
       ],
-      "title": "Lưu lượng Mạng (Tải vào RX & Gửi ra TX)",
+      "title": "Network RX / TX",
       "type": "timeseries"
     },
     {
@@ -1063,7 +1063,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Tốc độ đọc đĩa"
+              "options": "Đọc đĩa"
             },
             "properties": [
               {
@@ -1078,7 +1078,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Tốc độ ghi đĩa"
+              "options": "Ghi đĩa"
             },
             "properties": [
               {
@@ -1123,7 +1123,7 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(node_disk_read_bytes_total{job=\"giaitich_node_exporter\"}[1m]))",
-          "legendFormat": "Tốc độ đọc đĩa",
+          "legendFormat": "Đọc đĩa",
           "range": true,
           "refId": "A"
         },
@@ -1134,12 +1134,12 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(node_disk_written_bytes_total{job=\"giaitich_node_exporter\"}[1m]))",
-          "legendFormat": "Tốc độ ghi đĩa",
+          "legendFormat": "Ghi đĩa",
           "range": true,
           "refId": "B"
         }
       ],
-      "title": "Tốc độ Đọc / Ghi Ổ đĩa (Disk I/O)",
+      "title": "Disk I/O",
       "type": "timeseries"
     },
     {
@@ -1152,7 +1152,7 @@
       },
       "id": 230,
       "panels": [],
-      "title": "4. Giám sát Tiến trình Python (Web App & LaTeX Worker)",
+      "title": "4. Tiến trình ứng dụng",
       "type": "row"
     },
     {
@@ -1203,7 +1203,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Web App (Flask / Gunicorn)"
+              "options": "Web App"
             },
             "properties": [
               {
@@ -1263,7 +1263,7 @@
           },
           "editorMode": "code",
           "expr": "process_resident_memory_bytes{job=\"giaitich_app\"}",
-          "legendFormat": "Web App (Flask / Gunicorn)",
+          "legendFormat": "Web App",
           "range": true,
           "refId": "A"
         },
@@ -1279,7 +1279,7 @@
           "refId": "B"
         }
       ],
-      "title": "Bộ nhớ RAM thực của Tiến trình (RSS — theo dõi rò rỉ bộ nhớ)",
+      "title": "RAM tiến trình",
       "type": "timeseries"
     },
     {
@@ -1359,7 +1359,7 @@
           },
           "editorMode": "code",
           "expr": "rate(process_cpu_seconds_total{job=\"giaitich_app\"}[1m]) * 100",
-          "legendFormat": "CPU Web App (%)",
+          "legendFormat": "CPU Web App",
           "range": true,
           "refId": "A"
         },
@@ -1370,7 +1370,7 @@
           },
           "editorMode": "code",
           "expr": "rate(process_cpu_seconds_total{job=\"giaitich_latex_worker\"}[1m]) * 100",
-          "legendFormat": "CPU LaTeX Worker (%)",
+          "legendFormat": "CPU LaTeX Worker",
           "range": true,
           "refId": "B"
         },
@@ -1381,12 +1381,12 @@
           },
           "editorMode": "code",
           "expr": "process_open_fds{job=\"giaitich_app\"}",
-          "legendFormat": "Số file/socket đang mở (Web App)",
+          "legendFormat": "Open FDs Web App",
           "range": true,
           "refId": "C"
         }
       ],
-      "title": "Mức tiêu thụ CPU Tiến trình & Số File đang mở (Open FDs)",
+      "title": "CPU tiến trình & Open FDs",
       "type": "timeseries"
     }
   ],
@@ -1396,7 +1396,6 @@
   "tags": [
     "giaitich",
     "infrastructure",
-    "use-method",
     "azure",
     "linux"
   ],
@@ -1418,7 +1417,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "02 · Giải Tích HUST — Giám sát Hạ tầng & Tiến trình (USE)",
+  "title": "02 · Hạ tầng & Tiến trình",
   "uid": "giaitich-infra",
-  "version": 11
+  "version": 12
 }

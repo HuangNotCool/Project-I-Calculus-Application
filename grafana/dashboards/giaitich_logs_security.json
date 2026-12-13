@@ -10,7 +10,7 @@
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Chú thích & Cảnh báo",
+        "name": "Annotations & Alerts",
         "type": "dashboard"
       }
     ]
@@ -27,7 +27,7 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "01 · Trung tâm Giám sát (SRE)",
+      "title": "01 · Trung tâm Giám sát",
       "type": "link",
       "url": "/d/giaitich-overview"
     },
@@ -60,7 +60,7 @@
       "keepTime": false,
       "tags": [],
       "targetBlank": true,
-      "title": "Mở Web (huangcalculus.me)",
+      "title": "Web App",
       "type": "link",
       "url": "https://huangcalculus.me"
     }
@@ -77,7 +77,7 @@
       },
       "id": 300,
       "panels": [],
-      "title": "1. Tổng quan Lưu lượng Nhật ký & Sự kiện Bảo mật (Loki)",
+      "title": "1. Tổng quan nhật ký & bảo mật",
       "type": "row"
     },
     {
@@ -140,7 +140,7 @@
           "refId": "A"
         }
       ],
-      "title": "Tổng dòng Log (15 phút)",
+      "title": "Log 15 phút",
       "type": "stat"
     },
     {
@@ -211,7 +211,7 @@
           "refId": "A"
         }
       ],
-      "title": "Sự kiện Cảnh báo WARNING (15 phút)",
+      "title": "WARNING 15 phút",
       "type": "stat"
     },
     {
@@ -278,7 +278,7 @@
           "refId": "A"
         }
       ],
-      "title": "Sự kiện Lỗi ERROR (15 phút)",
+      "title": "ERROR 15 phút",
       "type": "stat"
     },
     {
@@ -286,7 +286,7 @@
         "type": "loki",
         "uid": "Loki"
       },
-      "description": "Số sự kiện chặn bảo mật (LaTeX/AST không an toàn, truy cập trái phép 403, Rate Limit 429, hoặc Alertmanager)",
+      "description": "",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -349,7 +349,7 @@
           "refId": "A"
         }
       ],
-      "title": "Sự kiện Chặn Bảo mật & Cảnh báo (1 giờ)",
+      "title": "Chặn bảo mật 1 giờ",
       "type": "stat"
     },
     {
@@ -357,7 +357,7 @@
         "type": "loki",
         "uid": "Loki"
       },
-      "description": "Phân bố mật độ dòng log theo mức độ INFO / WARNING / ERROR mỗi phút",
+      "description": "Số dòng log mỗi phút phân theo INFO, WARNING, ERROR",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -457,7 +457,7 @@
           "refId": "A"
         }
       ],
-      "title": "Mật độ Nhật ký theo Mức độ Nghiêm trọng (Dòng / phút)",
+      "title": "Mật độ log theo mức độ",
       "type": "timeseries"
     },
     {
@@ -470,7 +470,7 @@
       },
       "id": 310,
       "panels": [],
-      "title": "2. Luồng Sự kiện Bảo mật, Lỗi hệ thống & Cảnh báo Alertmanager",
+      "title": "2. Sự kiện bảo mật & Cảnh báo",
       "type": "row"
     },
     {
@@ -478,7 +478,7 @@
         "type": "loki",
         "uid": "Loki"
       },
-      "description": "Tự động lọc riêng các cảnh báo Alertmanager, lỗi ERROR và các yêu cầu bị lớp bảo mật từ chối",
+      "description": "Lọc riêng ERROR, WARNING, Alertmanager và các yêu cầu bị chặn",
       "gridPos": {
         "h": 9,
         "w": 24,
@@ -510,7 +510,7 @@
           "refId": "A"
         }
       ],
-      "title": "Nhật ký Sự kiện Bảo mật, Cảnh báo & Lỗi hệ thống",
+      "title": "Security & Alert Events",
       "type": "logs"
     },
     {
@@ -523,7 +523,7 @@
       },
       "id": 320,
       "panels": [],
-      "title": "3. Trình Tra cứu Toàn bộ Nhật ký Ứng dụng",
+      "title": "3. Tra cứu nhật ký",
       "type": "row"
     },
     {
@@ -531,7 +531,7 @@
         "type": "loki",
         "uid": "Loki"
       },
-      "description": "Tra cứu toàn bộ log JSON của ứng dụng theo mức độ và từ khóa tùy chọn",
+      "description": "Tra cứu toàn bộ log ứng dụng theo mức độ và từ khóa",
       "gridPos": {
         "h": 12,
         "w": 24,
@@ -563,7 +563,7 @@
           "refId": "A"
         }
       ],
-      "title": "Toàn bộ Luồng Nhật ký Ứng dụng (Mức độ: $log_level · Từ khóa: $search)",
+      "title": "Toàn bộ nhật ký ứng dụng",
       "type": "logs"
     }
   ],
@@ -623,7 +623,7 @@
           "value": ""
         },
         "hide": 0,
-        "label": "Tìm trong Log",
+        "label": "Tìm từ khóa",
         "name": "search",
         "options": [
           {
@@ -652,7 +652,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "03 · Giải Tích HUST — Nhật ký Tập trung & Giám sát Bảo mật",
+  "title": "03 · Nhật ký & Bảo mật",
   "uid": "giaitich-logs-security",
-  "version": 11
+  "version": 12
 }
