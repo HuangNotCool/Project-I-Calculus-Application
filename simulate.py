@@ -179,6 +179,7 @@ class RealAppTrigger:
         self.collector = collector or MetricsCollector()
         self.cookie_jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookie_jar))
+        self.opener.addheaders = [('User-Agent', 'GiaiTich-HUST-Simulator/2.0')]
         self.csrf_token = None
         self.is_logged_in = False
 
@@ -240,7 +241,7 @@ class RealAppTrigger:
         print(f'\n>>> [HEALTH] Kiểm tra độ sẵn sàng của hệ thống tại {self.base_url}...')
         live_status, live_body, _, live_ms = self._request('/live', category='health_probes', expect_statuses=(200,))
         ready_status, ready_body, _, ready_ms = self._request('/ready', category='health_probes', expect_statuses=(200,))
-        metrics_status, metrics_body, _, metrics_ms = self._request('/metrics', category='health_probes', expect_statuses=(200,))
+        metrics_status, metrics_body, _, metrics_ms = self._request('/metrics', category='health_probes', expect_statuses=(200, 403))
 
         try:
             ready_json = json.loads(ready_body)
@@ -250,7 +251,10 @@ class RealAppTrigger:
 
         print(f'    /live    -> HTTP {live_status} ({live_ms:.1f}ms)')
         print(f'    /ready   -> HTTP {ready_status} ({ready_ms:.1f}ms) | checks={checks}')
-        print(f'    /metrics -> HTTP {metrics_status} ({metrics_ms:.1f}ms) | {len(metrics_body.splitlines())} dòng metric')
+        if metrics_status == 403:
+            print(f'    /metrics -> HTTP 403 ({metrics_ms:.1f}ms) | Đã khóa truy cập công khai từ Internet (Bảo mật OK)')
+        else:
+            print(f'    /metrics -> HTTP {metrics_status} ({metrics_ms:.1f}ms) | {len(metrics_body.splitlines())} dòng metric')
         return live_status == 200 and ready_status == 200
 
     def login_credentials(self, username, password, expected_dashboard=None, silent=False):
