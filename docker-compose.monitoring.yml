@@ -73,9 +73,38 @@ services:
       - prometheus
       - loki
 
+  telegram-bot:
+    build:
+      context: ./monitoring_bot
+      dockerfile: Dockerfile.bot
+    container_name: giaitich-telegram-bot
+    mem_limit: 48m
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - ALERTMANAGER_URL=http://alertmanager:9093
+      - LOKI_URL=http://loki:3100
+      - PUBLIC_APP_URL=https://huangcalculus.me
+      - GRAFANA_URL=http://monitor.huangcalculus.me:3000
+      - AUTHORIZED_CHAT_IDS=${TELEGRAM_CHAT_ID:-8592813873}
+      - DEFAULT_REPORT_MINUTES=${DEFAULT_REPORT_MINUTES:-30}
+      - TELEGRAM_BOT_TOKEN_FILE=/run/secrets/telegram_bot_token
+      - BOT_STATE_FILE=/app/state/bot_state.json
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./alertmanager/telegram_bot_token:/run/secrets/telegram_bot_token:ro
+      - bot_state:/app/state
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+      - alertmanager
+
 volumes:
   prometheus_data:
   grafana_data:
+  bot_state:
 
 networks:
   monitoring-net:

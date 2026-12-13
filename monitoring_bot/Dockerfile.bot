@@ -1,0 +1,17 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN useradd -m -u 1000 botuser && \
+    mkdir -p /app/state && \
+    chown -R botuser:botuser /app
+
+COPY --chown=botuser:botuser telegram_bot.py /app/telegram_bot.py
+
+ENV PYTHONUNBUFFERED=1 \
+    TZ=Asia/Ho_Chi_Minh \
+    BOT_STATE_FILE=/app/state/bot_state.json
+
+USER botuser
+
+CMD ["python", "/app/telegram_bot.py"]

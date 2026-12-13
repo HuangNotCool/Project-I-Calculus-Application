@@ -35,7 +35,7 @@ jobs:
 
       - name: SAST Security Scan with Bandit (Medium & High)
         run: |
-          bandit -r app.py latex_worker.py models.py random_exam.py -ll -f txt
+          bandit -r app.py latex_worker.py models.py random_exam.py monitoring_bot/telegram_bot.py -ll -f txt
 
       - name: SCA Dependency Vulnerability Audit with pip-audit
         run: |
@@ -48,7 +48,7 @@ jobs:
           SKIP_SCHEMA_BOOTSTRAP: "1"
           DISABLE_ATTEMPT_SWEEPER: "1"
         run: |
-          pytest tests/test_security_hardening.py tests/test_health_and_observability.py tests/test_packaging_setup.py tests/test_authentication.py tests/test_offline_assets.py tests/test_assignment_access.py -v
+          pytest tests/test_security_hardening.py tests/test_telegram_bot.py tests/test_health_and_observability.py tests/test_packaging_setup.py tests/test_authentication.py tests/test_offline_assets.py tests/test_assignment_access.py -v
 
   build-and-push:
     name: Build, Trivy Scan & Push Docker Images
