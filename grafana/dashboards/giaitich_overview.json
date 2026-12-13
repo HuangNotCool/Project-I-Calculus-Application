@@ -10,7 +10,7 @@
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
+        "name": "Chú thích & Cảnh báo",
         "type": "dashboard"
       }
     ]
@@ -27,7 +27,7 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "01 · SRE Command Center",
+      "title": "01 · Trung tâm Giám sát (SRE)",
       "type": "link",
       "url": "/d/giaitich-overview"
     },
@@ -38,7 +38,7 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "02 · Infrastructure (USE)",
+      "title": "02 · Hạ tầng & Tiến trình",
       "type": "link",
       "url": "/d/giaitich-infra"
     },
@@ -49,7 +49,7 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "03 · Logs & Security Audit",
+      "title": "03 · Nhật ký & Bảo mật",
       "type": "link",
       "url": "/d/giaitich-logs-security"
     },
@@ -60,7 +60,7 @@
       "keepTime": false,
       "tags": [],
       "targetBlank": true,
-      "title": "Web App (huangcalculus.me)",
+      "title": "Mở Web (huangcalculus.me)",
       "type": "link",
       "url": "https://huangcalculus.me"
     }
@@ -77,7 +77,7 @@
       },
       "id": 100,
       "panels": [],
-      "title": "1. Service Health, Availability & SLO Status",
+      "title": "1. Trạng thái Dịch vụ, Cảnh báo & Mức độ Sẵn sàng (SLO)",
       "type": "row"
     },
     {
@@ -85,7 +85,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Trạng thái scrape Prometheus tới container giaitich-app (Azure VM 1)",
+      "description": "Trạng thái kết nối Prometheus tới container giaitich-app trên Azure VM 1",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -97,12 +97,12 @@
                 "0": {
                   "color": "red",
                   "index": 1,
-                  "text": "DOWN"
+                  "text": "NGỪNG"
                 },
                 "1": {
                   "color": "green",
                   "index": 0,
-                  "text": "UP"
+                  "text": "HOẠT ĐỘNG"
                 }
               },
               "type": "value"
@@ -147,7 +147,7 @@
         "textMode": "auto",
         "wideLayout": true,
         "text": {
-          "valueSize": 28
+          "valueSize": 24
         }
       },
       "targets": [
@@ -163,7 +163,7 @@
           "refId": "A"
         }
       ],
-      "title": "Web App (Flask)",
+      "title": "Ứng dụng Web (Flask)",
       "type": "stat"
     },
     {
@@ -171,7 +171,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Trạng thái microservice biên dịch PDF TeX Live độc lập",
+      "description": "Trạng thái microservice biên dịch PDF TeX Live chạy tách biệt",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -183,12 +183,12 @@
                 "0": {
                   "color": "red",
                   "index": 1,
-                  "text": "DOWN"
+                  "text": "NGỪNG"
                 },
                 "1": {
                   "color": "green",
                   "index": 0,
-                  "text": "UP"
+                  "text": "HOẠT ĐỘNG"
                 }
               },
               "type": "value"
@@ -233,7 +233,7 @@
         "textMode": "auto",
         "wideLayout": true,
         "text": {
-          "valueSize": 28
+          "valueSize": 24
         }
       },
       "targets": [
@@ -249,7 +249,7 @@
           "refId": "A"
         }
       ],
-      "title": "LaTeX Worker",
+      "title": "Dịch vụ Biên dịch LaTeX",
       "type": "stat"
     },
     {
@@ -257,7 +257,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Trạng thái Node Exporter giám sát hạ tầng Linux Azure VM 1",
+      "description": "Trạng thái Node Exporter thu thập CPU/RAM/Ổ đĩa/Mạng từ Azure VM 1",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -269,12 +269,12 @@
                 "0": {
                   "color": "red",
                   "index": 1,
-                  "text": "DOWN"
+                  "text": "NGỪNG"
                 },
                 "1": {
                   "color": "green",
                   "index": 0,
-                  "text": "UP"
+                  "text": "HOẠT ĐỘNG"
                 }
               },
               "type": "value"
@@ -319,7 +319,7 @@
         "textMode": "auto",
         "wideLayout": true,
         "text": {
-          "valueSize": 28
+          "valueSize": 24
         }
       },
       "targets": [
@@ -335,7 +335,7 @@
           "refId": "A"
         }
       ],
-      "title": "Host Telemetry (Node)",
+      "title": "Giám sát Máy chủ (Node)",
       "type": "stat"
     },
     {
@@ -343,7 +343,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Số quy tắc cảnh báo đang ở trạng thái FIRING trong Prometheus",
+      "description": "Số lượng cảnh báo sự cố đang ở trạng thái FIRING trong Prometheus",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -405,7 +405,7 @@
           "refId": "A"
         }
       ],
-      "title": "Active Alerts (Firing)",
+      "title": "Cảnh báo Đang kích hoạt",
       "type": "stat"
     },
     {
@@ -413,7 +413,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tỷ lệ yêu cầu không phát sinh lỗi 5xx trong cửa sổ 5 phút (mục tiêu SLO >= 99.0%)",
+      "description": "Tỷ lệ yêu cầu không gặp lỗi máy chủ 5xx trong 5 phút gần nhất (mục tiêu >= 99%)",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -477,7 +477,7 @@
           "refId": "A"
         }
       ],
-      "title": "HTTP Success Rate (SLO)",
+      "title": "Tỷ lệ Phản hồi Thành công (SLO)",
       "type": "stat"
     },
     {
@@ -485,7 +485,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Thời gian hoạt động liên tục của máy chủ ứng dụng Azure VM 1",
+      "description": "Tổng thời gian máy chủ ứng dụng Azure VM 1 vận hành liên tục không khởi động lại",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -541,7 +541,7 @@
           "refId": "A"
         }
       ],
-      "title": "Azure App VM Uptime",
+      "title": "Thời gian Chạy liên tục (Uptime)",
       "type": "stat"
     },
     {
@@ -554,7 +554,7 @@
       },
       "id": 101,
       "panels": [],
-      "title": "2. Four Golden Signals — Traffic · Latency (P50 / P95 / P99) · Errors · Hot Endpoints",
+      "title": "2. Bốn Tín hiệu Vàng — Lưu lượng · Độ trễ (P50 / P95 / P99) · Tỷ lệ lỗi · Đường dẫn nóng",
       "type": "row"
     },
     {
@@ -562,7 +562,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Lưu lượng yêu cầu thực tế vào Flask Web App phân loại theo nhóm mã HTTP",
+      "description": "Lưu lượng yêu cầu thực tế vào Flask Web App phân loại theo từng nhóm mã HTTP",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -605,7 +605,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "2xx Success"
+              "options": "2xx Thành công"
             },
             "properties": [
               {
@@ -620,7 +620,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "3xx Redirect"
+              "options": "3xx Chuyển hướng"
             },
             "properties": [
               {
@@ -635,7 +635,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "4xx Client Error"
+              "options": "4xx Lỗi phía client"
             },
             "properties": [
               {
@@ -650,7 +650,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "5xx Server Error"
+              "options": "5xx Lỗi máy chủ"
             },
             "properties": [
               {
@@ -695,7 +695,7 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"2..\"}[1m])) or vector(0)",
-          "legendFormat": "2xx Success",
+          "legendFormat": "2xx Thành công",
           "range": true,
           "refId": "A"
         },
@@ -706,7 +706,7 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"3..\"}[1m])) or vector(0)",
-          "legendFormat": "3xx Redirect",
+          "legendFormat": "3xx Chuyển hướng",
           "range": true,
           "refId": "B"
         },
@@ -717,7 +717,7 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"4..\"}[1m])) or vector(0)",
-          "legendFormat": "4xx Client Error",
+          "legendFormat": "4xx Lỗi phía client",
           "range": true,
           "refId": "C"
         },
@@ -728,12 +728,12 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"5..\"}[1m])) or vector(0)",
-          "legendFormat": "5xx Server Error",
+          "legendFormat": "5xx Lỗi máy chủ",
           "range": true,
           "refId": "D"
         }
       ],
-      "title": "HTTP Traffic Throughput (Requests / sec theo nhóm trạng thái)",
+      "title": "Lưu lượng Truy cập Web (Yêu cầu / giây theo mã HTTP)",
       "type": "timeseries"
     },
     {
@@ -741,7 +741,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Độ trễ phân vị chuẩn SRE (P50/P95/P99) giúp phát hiện chính xác độ trễ đuôi",
+      "description": "Độ trễ phân vị chuẩn SRE (P50/P95/P99) giúp phát hiện các yêu cầu chậm bất thường",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -784,7 +784,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "P50 (Median)"
+              "options": "P50 (Trung vị)"
             },
             "properties": [
               {
@@ -799,7 +799,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "P95 (Tail)"
+              "options": "P95 (95% nhanh hơn mức này)"
             },
             "properties": [
               {
@@ -814,7 +814,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "P99 (Worst 1%)"
+              "options": "P99 (1% chậm nhất)"
             },
             "properties": [
               {
@@ -859,7 +859,7 @@
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.50, sum by (le) (rate(flask_http_request_duration_seconds_bucket{job=\"giaitich_app\"}[5m])))",
-          "legendFormat": "P50 (Median)",
+          "legendFormat": "P50 (Trung vị)",
           "range": true,
           "refId": "A"
         },
@@ -870,7 +870,7 @@
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket{job=\"giaitich_app\"}[5m])))",
-          "legendFormat": "P95 (Tail)",
+          "legendFormat": "P95 (95% nhanh hơn mức này)",
           "range": true,
           "refId": "B"
         },
@@ -881,12 +881,12 @@
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(flask_http_request_duration_seconds_bucket{job=\"giaitich_app\"}[5m])))",
-          "legendFormat": "P99 (Worst 1%)",
+          "legendFormat": "P99 (1% chậm nhất)",
           "range": true,
           "refId": "C"
         }
       ],
-      "title": "Web Response Latency Percentiles (P50 · P95 · P99)",
+      "title": "Độ trễ Phản hồi Web theo Phân vị (P50 · P95 · P99)",
       "type": "timeseries"
     },
     {
@@ -894,7 +894,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tỷ lệ phần trăm lỗi HTTP 4xx và 5xx trên tổng lưu lượng",
+      "description": "Phần trăm yêu cầu bị lỗi 4xx (client) và 5xx (lỗi hệ thống) trên tổng lưu lượng",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -955,7 +955,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "5xx Error Rate (%)"
+              "options": "Tỷ lệ lỗi 5xx (%)"
             },
             "properties": [
               {
@@ -970,7 +970,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "4xx Error Rate (%)"
+              "options": "Tỷ lệ lỗi 4xx (%)"
             },
             "properties": [
               {
@@ -1015,7 +1015,7 @@
           },
           "editorMode": "code",
           "expr": "((sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(flask_http_request_total{job=\"giaitich_app\"}[1m])), 1e-6)) * 100",
-          "legendFormat": "5xx Error Rate (%)",
+          "legendFormat": "Tỷ lệ lỗi 5xx (%)",
           "range": true,
           "refId": "A"
         },
@@ -1026,12 +1026,12 @@
           },
           "editorMode": "code",
           "expr": "((sum(rate(flask_http_request_total{job=\"giaitich_app\",status=~\"4..\"}[1m])) or vector(0)) / clamp_min(sum(rate(flask_http_request_total{job=\"giaitich_app\"}[1m])), 1e-6)) * 100",
-          "legendFormat": "4xx Error Rate (%)",
+          "legendFormat": "Tỷ lệ lỗi 4xx (%)",
           "range": true,
           "refId": "B"
         }
       ],
-      "title": "HTTP Error Rate (% 4xx vs 5xx)",
+      "title": "Tỷ lệ Lỗi HTTP (% Lỗi 4xx và 5xx)",
       "type": "timeseries"
     },
     {
@@ -1039,7 +1039,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Top 8 endpoint được truy cập nhiều nhất trong 5 phút gần nhất",
+      "description": "Top 8 đường dẫn (API / trang web) có tần suất truy cập cao nhất trong 5 phút gần nhất",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1098,7 +1098,7 @@
           "refId": "A"
         }
       ],
-      "title": "Top Busiest Web / API Endpoints (req/s)",
+      "title": "Top 8 Đường dẫn / API Được truy cập nhiều nhất (req/s)",
       "type": "bargauge"
     },
     {
@@ -1111,7 +1111,7 @@
       },
       "id": 102,
       "panels": [],
-      "title": "3. Calculus Business KPI & Decoupled LaTeX Worker Pipeline",
+      "title": "3. Chỉ số Nghiệp vụ Giải Tích & Dịch vụ Biên dịch LaTeX Worker",
       "type": "row"
     },
     {
@@ -1119,7 +1119,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tổng số lượt sinh đề tự động bằng SymPy từ lúc khởi động container",
+      "description": "Tổng số mã đề thi được sinh tự động bằng thư viện SymPy",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1182,7 +1182,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tổng số yêu cầu xuất PDF gửi từ Web App sang LaTeX Worker",
+      "description": "Tổng số yêu cầu xuất PDF mà Web App đã gửi sang LaTeX Worker",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1237,7 +1237,7 @@
           "refId": "A"
         }
       ],
-      "title": "Lượt xuất PDF (Web App)",
+      "title": "Yêu cầu xuất PDF (Web App)",
       "type": "stat"
     },
     {
@@ -1245,7 +1245,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tổng số bản PDF đã được xử lý bởi container giaitich-latex-worker (TeX Live)",
+      "description": "Tổng số lần biên dịch PDF do container giaitich-latex-worker (TeX Live) thực hiện",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1308,7 +1308,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tổng số lượt nộp bài trắc nghiệm của sinh viên",
+      "description": "Tổng số lượt nộp bài trắc nghiệm trực tuyến của sinh viên",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1363,7 +1363,7 @@
           "refId": "A"
         }
       ],
-      "title": "Bài kiểm tra sinh viên nộp",
+      "title": "Bài thi Sinh viên đã nộp",
       "type": "stat"
     },
     {
@@ -1371,7 +1371,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Thời gian tính toán đại số & giải tích SymPy theo phân vị và mức độ khó",
+      "description": "Đo thời gian xử lý tính toán biểu thức giải tích SymPy theo phân vị và mức độ khó",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1496,12 +1496,12 @@
           },
           "editorMode": "code",
           "expr": "sum by (difficulty) (rate(giaitich_exam_generation_seconds_sum[5m])) / clamp_min(sum by (difficulty) (rate(giaitich_exam_generation_seconds_count[5m])), 1e-6)",
-          "legendFormat": "Avg ({{difficulty}})",
+          "legendFormat": "Trung bình ({{difficulty}})",
           "range": true,
           "refId": "C"
         }
       ],
-      "title": "SymPy Exam Generation Latency (P50 · P95 & Avg theo độ khó)",
+      "title": "Thời gian Giải toán & Sinh đề SymPy (P50 · P95 & Trung bình theo độ khó)",
       "type": "timeseries"
     },
     {
@@ -1509,7 +1509,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "So sánh thời gian biên dịch nội bộ tại latex-worker và tổng thời gian khứ hồi từ Web App (ngưỡng cảnh báo 4s)",
+      "description": "So sánh tốc độ biên dịch pdflatex bên trong worker và tổng thời gian chờ từ phía Web (ngưỡng cảnh báo 4 giây)",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1599,7 +1599,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Web -> Worker End-to-End Avg"
+              "options": "Tổng khứ hồi Web -> Worker (TB)"
             },
             "properties": [
               {
@@ -1666,12 +1666,12 @@
           },
           "editorMode": "code",
           "expr": "sum(rate(giaitich_pdf_compilation_seconds_sum[5m])) / clamp_min(sum(rate(giaitich_pdf_compilation_seconds_count[5m])), 1e-6)",
-          "legendFormat": "Web -> Worker End-to-End Avg",
+          "legendFormat": "Tổng khứ hồi Web -> Worker (TB)",
           "range": true,
           "refId": "C"
         }
       ],
-      "title": "LaTeX Worker PDF Compile Latency (P50 · P95) & End-to-End",
+      "title": "Thời gian Biên dịch PDF LaTeX (Worker P50/P95 & Tổng thời gian Web -> Worker)",
       "type": "timeseries"
     },
     {
@@ -1684,7 +1684,7 @@
       },
       "id": 103,
       "panels": [],
-      "title": "4. Quick Infrastructure Saturation (Azure App VM 1)",
+      "title": "4. Mức độ Bão hòa Tài nguyên Máy chủ Ứng dụng (Azure VM 1)",
       "type": "row"
     },
     {
@@ -1692,7 +1692,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Mức sử dụng CPU hiện tại của VM 1 (cảnh báo > 80%)",
+      "description": "Tỷ lệ CPU đang dùng trên VM 1 (cảnh báo khi vượt 80%)",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1757,7 +1757,7 @@
           "refId": "A"
         }
       ],
-      "title": "CPU Usage (%)",
+      "title": "Mức sử dụng CPU (%)",
       "type": "gauge"
     },
     {
@@ -1765,7 +1765,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Mức sử dụng RAM thực tế của VM 1 (cảnh báo > 85%)",
+      "description": "Tỷ lệ bộ nhớ RAM đã dùng trên VM 1 (cảnh báo khi vượt 85%)",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1830,7 +1830,7 @@
           "refId": "A"
         }
       ],
-      "title": "Memory RAM Usage (%)",
+      "title": "Mức sử dụng RAM (%)",
       "type": "gauge"
     },
     {
@@ -1838,7 +1838,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Tỷ lệ sử dụng ổ đĩa gốc / trên Azure VM 1",
+      "description": "Phần trăm dung lượng đã dùng trên phân vùng gốc / của VM 1",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1903,7 +1903,7 @@
           "refId": "A"
         }
       ],
-      "title": "Root Disk Usage (%)",
+      "title": "Dung lượng Ổ đĩa Gốc (%)",
       "type": "gauge"
     },
     {
@@ -1911,7 +1911,7 @@
         "type": "prometheus",
         "uid": "Prometheus"
       },
-      "description": "Hệ số tải trung bình 1 phút của nhân Linux",
+      "description": "Số tiến trình trung bình đang chờ CPU trong 1 phút gần nhất",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1976,7 +1976,7 @@
           "refId": "A"
         }
       ],
-      "title": "CPU Load Average (1m)",
+      "title": "Hệ số Tải CPU (Load 1 phút)",
       "type": "gauge"
     },
     {
@@ -1989,7 +1989,7 @@
       },
       "id": 104,
       "panels": [],
-      "title": "5. Live Structured Application Logs (Loki — lọc theo Level & Từ khóa)",
+      "title": "5. Nhật ký Hoạt động Trực tiếp (Loki — Lọc theo Mức độ & Từ khóa)",
       "type": "row"
     },
     {
@@ -1997,7 +1997,7 @@
         "type": "loki",
         "uid": "Loki"
       },
-      "description": "Nhật ký JSON thời gian thực từ Flask App (sắp xếp mới nhất ở trên cùng)",
+      "description": "Nhật ký cấu trúc JSON thời gian thực từ Flask App (dòng mới nhất nằm trên cùng)",
       "gridPos": {
         "h": 11,
         "w": 24,
@@ -2029,7 +2029,7 @@
           "refId": "A"
         }
       ],
-      "title": "Live Application Logs (Level: $log_level)",
+      "title": "Nhật ký Ứng dụng Trực tiếp (Mức độ: $log_level)",
       "type": "logs"
     }
   ],
@@ -2048,19 +2048,19 @@
       {
         "current": {
           "selected": true,
-          "text": "All",
+          "text": "Tất cả",
           "value": "$__all"
         },
         "hide": 0,
         "includeAll": true,
         "allValue": ".+",
-        "label": "Log Level",
+        "label": "Mức Log",
         "multi": true,
         "name": "log_level",
         "options": [
           {
             "selected": true,
-            "text": "All",
+            "text": "Tất cả",
             "value": "$__all"
           },
           {
@@ -2089,7 +2089,7 @@
           "value": ""
         },
         "hide": 0,
-        "label": "Search Log",
+        "label": "Tìm trong Log",
         "name": "search",
         "options": [
           {
@@ -2118,7 +2118,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "01 · Giải Tích HUST — SRE Command Center (Golden Signals)",
+  "title": "01 · Giải Tích HUST — Trung tâm Giám sát Hệ thống & Nghiệp vụ (SRE)",
   "uid": "giaitich-overview",
-  "version": 10
+  "version": 11
 }
