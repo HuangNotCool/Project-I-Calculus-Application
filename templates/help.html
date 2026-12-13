@@ -1,88 +1,187 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 960px;">
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1"><i class="fa-regular fa-circle-question text-primary me-2"></i>Hướng dẫn sử dụng</h2>
-        <p class="text-muted mb-0">Quy trình chính dành cho {{ 'quản trị viên' if current_user.role == 'admin' else 'giảng viên' if current_user.role == 'teacher' else 'sinh viên' }}.</p>
+<div class="container py-4" style="max-width: 980px;">
+    <div class="dashboard-hero-navy p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="small fw-bold text-uppercase mb-1" style="color: #fde68a; letter-spacing: 0.04em;">
+                    <i class="fa-regular fa-circle-question me-1"></i>Trung tâm trợ giúp
+                </div>
+                <h2 class="fw-bold mb-1 text-white">Hướng dẫn sử dụng</h2>
+                <p class="mb-0 small" style="color: rgba(248,250,252,0.82);">Quy trình chính dành cho {{ 'quản trị viên' if current_user.role == 'admin' else 'giảng viên' if current_user.role == 'teacher' else 'sinh viên' }}.</p>
+            </div>
+            <a href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('teacher_dashboard') if current_user.role == 'teacher' else url_for('student_dashboard') }}"
+                class="btn btn-light rounded-pill fw-bold px-4 align-self-start align-self-md-center">
+                <i class="fa-solid fa-arrow-left me-2"></i>Trang chính
+            </a>
+        </div>
     </div>
 
     {% if current_user.role == 'student' %}
-    <section id="quick-start" class="mb-5">
-        <div class="bg-primary bg-opacity-10 border border-primary border-opacity-10 rounded-3 p-4">
+    <section id="quick-start" class="mb-4">
+        <div class="admin-panel-card p-4">
             <h3 class="h5 fw-bold text-primary mb-3"><i class="fa-solid fa-route me-2"></i>Bắt đầu nhanh</h3>
             <div class="row g-3">
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>1. Hoàn thiện hồ sơ</strong><div class="small text-muted mt-1">Kiểm tra họ tên, trường, ngành và mã số sinh viên trong trang cá nhân.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>2. Vào lớp bằng mã</strong><div class="small text-muted mt-1">Nhập mã lớp giáo viên cung cấp, sau đó chờ duyệt nếu lớp bật chế độ duyệt.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>3. Làm bài được giao</strong><div class="small text-muted mt-1">Mở mục Thi &amp; Luyện thi, đọc thời hạn và hoàn thành bài trước khi hết giờ.</div></div></div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 1</span>
+                        <strong class="d-block">1. Hoàn thiện hồ sơ</strong>
+                        <div class="small text-muted mt-1">Kiểm tra họ tên, trường, ngành và mã số sinh viên trong trang cá nhân.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 2</span>
+                        <strong class="d-block">2. Vào lớp bằng mã</strong>
+                        <div class="small text-muted mt-1">Nhập mã lớp giáo viên cung cấp, sau đó chờ duyệt nếu lớp bật chế độ duyệt.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 3</span>
+                        <strong class="d-block">3. Làm bài được giao</strong>
+                        <div class="small text-muted mt-1">Mở mục Thi &amp; Luyện thi, đọc thời hạn và hoàn thành bài trước khi hết giờ.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <section id="student-guide" class="border-top pt-4 mb-5">
-        <h3 class="h5 fw-bold mb-3">Học tập và làm bài</h3>
-        <ol class="list-group list-group-numbered list-group-flush shadow-sm rounded-2 overflow-hidden">
-            <li class="list-group-item p-3">Mở <strong>Lớp học của bạn</strong>, nhập mã lớp do giảng viên cung cấp và chờ duyệt nếu lớp yêu cầu.</li>
-            <li class="list-group-item p-3">Vào <strong>Thi &amp; Luyện thi</strong> để xem các bài đang mở, thời hạn và số lần được phép làm.</li>
-            <li class="list-group-item p-3">Khi bắt đầu bài, hoàn thành trong thời gian quy định và bấm nộp trước khi hết giờ.</li>
-            <li class="list-group-item p-3">Xem kết quả khi giảng viên cho phép công bố; thành tựu được cập nhật tự động theo tiến độ.</li>
-        </ol>
-        <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary rounded-pill px-4 mt-3">Về trang học tập</a>
+    <section id="student-guide" class="mb-4">
+        <div class="admin-panel-card p-4">
+            <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-graduation-cap text-primary me-2"></i>Học tập và làm bài</h3>
+            <ol class="list-group list-group-numbered list-group-flush">
+                <li class="list-group-item bg-transparent px-0 py-3">Mở <strong>Lớp học của bạn</strong>, nhập mã lớp do giảng viên cung cấp và chờ duyệt nếu lớp yêu cầu.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Vào <strong>Thi &amp; Luyện thi</strong> để xem các bài đang mở, thời hạn và số lần được phép làm.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Khi bắt đầu bài, hoàn thành trong thời gian quy định và bấm nộp trước khi hết giờ.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Xem kết quả khi giảng viên cho phép công bố; thành tựu được cập nhật tự động theo tiến độ.</li>
+            </ol>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-register rounded-pill fw-bold px-4 mt-3">
+                <i class="fa-solid fa-arrow-right me-2"></i>Về trang học tập
+            </a>
+        </div>
     </section>
     {% elif current_user.role == 'teacher' %}
-    <section id="quick-start" class="mb-5">
-        <div class="bg-primary bg-opacity-10 border border-primary border-opacity-10 rounded-3 p-4">
+    <section id="quick-start" class="mb-4">
+        <div class="admin-panel-card p-4">
             <h3 class="h5 fw-bold text-primary mb-3"><i class="fa-solid fa-route me-2"></i>Bắt đầu nhanh</h3>
             <div class="row g-3">
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>1. Tạo lớp</strong><div class="small text-muted mt-1">Chọn chế độ vào tự do bằng mã hoặc phải duyệt từng sinh viên.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>2. Sinh và lưu đề</strong><div class="small text-muted mt-1">Sinh đề, kiểm tra preview, rồi thêm đề đạt yêu cầu vào ngân hàng đề thi.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>3. Giao từ ngân hàng</strong><div class="small text-muted mt-1">Chỉ giao đề từ ngân hàng để bảo đảm đề đã được chốt và có thể xem lại.</div></div></div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 1</span>
+                        <strong class="d-block">1. Tạo lớp</strong>
+                        <div class="small text-muted mt-1">Chọn chế độ vào tự do bằng mã hoặc phải duyệt từng sinh viên.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 2</span>
+                        <strong class="d-block">2. Sinh và lưu đề</strong>
+                        <div class="small text-muted mt-1">Sinh đề, kiểm tra preview, rồi thêm đề đạt yêu cầu vào ngân hàng đề thi.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 3</span>
+                        <strong class="d-block">3. Giao từ ngân hàng</strong>
+                        <div class="small text-muted mt-1">Chỉ giao đề từ ngân hàng để bảo đảm đề đã được chốt và có thể xem lại.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <section id="teacher-guide" class="border-top pt-4 mb-5">
-        <h3 class="h5 fw-bold mb-3">Sinh đề và quản lý lớp</h3>
-        <ol class="list-group list-group-numbered list-group-flush shadow-sm rounded-2 overflow-hidden">
-            <li class="list-group-item p-3">Dùng <strong>Trình Sinh Đề Tự Động</strong> để sinh ngẫu nhiên hoặc nhập mẫu LaTeX tùy chỉnh.</li>
-            <li class="list-group-item p-3">Kiểm tra các seed đang xem, sau đó thêm bản đã chốt vào <strong>Ngân hàng đề thi</strong>.</li>
-            <li class="list-group-item p-3">Tạo lớp, chọn chính sách tham gia và chia sẻ mã lớp cho sinh viên.</li>
-            <li class="list-group-item p-3">Giao đề từ ngân hàng, đặt thời gian và chính sách kết quả, sau đó theo dõi bài nộp trong trang quản lý lớp.</li>
-            <li class="list-group-item p-3">Trong khu vực xuất file, chọn <strong>Thư mục xuất</strong> để TEX/PDF được lưu thẳng vào thư mục mong muốn.</li>
-        </ol>
-        <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-primary rounded-pill px-4 mt-3">Về trang giảng viên</a>
+    <section id="teacher-guide" class="mb-4">
+        <div class="admin-panel-card p-4">
+            <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-chalkboard-user text-primary me-2"></i>Sinh đề và quản lý lớp</h3>
+            <ol class="list-group list-group-numbered list-group-flush">
+                <li class="list-group-item bg-transparent px-0 py-3">Dùng <strong>Trình Sinh Đề Tự Động</strong> để sinh ngẫu nhiên hoặc nhập mẫu LaTeX tùy chỉnh.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Kiểm tra các seed đang xem, sau đó thêm bản đã chốt vào <strong>Ngân hàng đề thi</strong>.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Tạo lớp, chọn chính sách tham gia và chia sẻ mã lớp cho sinh viên.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Giao đề từ ngân hàng, đặt thời gian và chính sách kết quả, sau đó theo dõi bài nộp trong trang quản lý lớp.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Trong khu vực xuất file, chọn <strong>Thư mục xuất</strong> để TEX/PDF được lưu thẳng vào thư mục mong muốn.</li>
+            </ol>
+            <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-register rounded-pill fw-bold px-4 mt-3">
+                <i class="fa-solid fa-arrow-right me-2"></i>Về trang giảng viên
+            </a>
+        </div>
     </section>
     {% else %}
-    <section id="quick-start" class="mb-5">
-        <div class="bg-primary bg-opacity-10 border border-primary border-opacity-10 rounded-3 p-4">
+    <section id="quick-start" class="mb-4">
+        <div class="admin-panel-card p-4">
             <h3 class="h5 fw-bold text-primary mb-3"><i class="fa-solid fa-route me-2"></i>Bắt đầu nhanh</h3>
             <div class="row g-3">
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>1. Đăng nhập admin</strong><div class="small text-muted mt-1">Admin là tài khoản quản trị mặc định dùng để duyệt giáo viên.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>2. Duyệt giáo viên</strong><div class="small text-muted mt-1">Chỉ tài khoản giáo viên được duyệt mới vào được trang giảng viên.</div></div></div>
-                <div class="col-md-4"><div class="bg-body rounded-3 shadow-sm p-3 h-100"><strong>3. Sao lưu dữ liệu</strong><div class="small text-muted mt-1">Tải bản sao database trước khi reset máy, chuyển máy hoặc nộp bản demo.</div></div></div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 1</span>
+                        <strong class="d-block">1. Đăng nhập admin</strong>
+                        <div class="small text-muted mt-1">Admin là tài khoản quản trị mặc định dùng để duyệt giáo viên.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 2</span>
+                        <strong class="d-block">2. Duyệt giáo viên</strong>
+                        <div class="small text-muted mt-1">Chỉ tài khoản giáo viên được duyệt mới vào được trang giảng viên.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <span class="badge bg-primary rounded-pill mb-2">Bước 3</span>
+                        <strong class="d-block">3. Sao lưu dữ liệu</strong>
+                        <div class="small text-muted mt-1">Tải bản sao database trước khi reset máy, chuyển máy hoặc nộp bản demo.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <section id="admin-guide" class="border-top pt-4 mb-5">
-        <h3 class="h5 fw-bold mb-3">Duyệt tài khoản và bảo vệ dữ liệu</h3>
-        <ol class="list-group list-group-numbered list-group-flush shadow-sm rounded-2 overflow-hidden">
-            <li class="list-group-item p-3">Kiểm tra danh sách giảng viên chờ duyệt và xác nhận đúng tài khoản trước khi phê duyệt.</li>
-            <li class="list-group-item p-3">Có thể thu hồi quyền bằng thao tác từ chối đối với tài khoản đã duyệt.</li>
-            <li class="list-group-item p-3">Dùng <strong>Sao lưu dữ liệu</strong> định kỳ và lưu file database ở vị trí an toàn.</li>
-            <li class="list-group-item p-3">Theo dõi trạng thái MiKTeX trong khu vực trạng thái bản cài nếu cần hỗ trợ xuất PDF.</li>
-        </ol>
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary rounded-pill px-4 mt-3">Về trang quản trị</a>
+    <section id="admin-guide" class="mb-4">
+        <div class="admin-panel-card p-4">
+            <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Duyệt tài khoản và bảo vệ dữ liệu</h3>
+            <ol class="list-group list-group-numbered list-group-flush">
+                <li class="list-group-item bg-transparent px-0 py-3">Kiểm tra danh sách giảng viên chờ duyệt và xác nhận đúng tài khoản trước khi phê duyệt.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Có thể thu hồi quyền bằng thao tác từ chối đối với tài khoản đã duyệt.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Dùng <strong>Sao lưu dữ liệu</strong> định kỳ và lưu file database ở vị trí an toàn.</li>
+                <li class="list-group-item bg-transparent px-0 py-3">Theo dõi trạng thái MiKTeX trong khu vực trạng thái bản cài nếu cần hỗ trợ xuất PDF.</li>
+            </ol>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-register rounded-pill fw-bold px-4 mt-3">
+                <i class="fa-solid fa-arrow-right me-2"></i>Về trang quản trị
+            </a>
+        </div>
     </section>
     {% endif %}
 
-    <section class="border-top pt-4">
-        <h3 class="h5 fw-bold mb-3">Thông tin chung</h3>
-        <div class="row g-3">
-            <div class="col-md-6"><div class="bg-body shadow-sm rounded-2 p-3 h-100"><strong>Hồ sơ cá nhân</strong><div class="small text-muted mt-1">Chỉnh sửa họ tên hiển thị, tên đăng nhập và đổi mật khẩu trong biểu tượng hồ sơ trên thanh điều hướng.</div></div></div>
-            <div class="col-md-6"><div class="bg-body shadow-sm rounded-2 p-3 h-100"><strong>Xuất file</strong><div class="small text-muted mt-1">TEX lưu trực tiếp vào thư mục xuất đã chọn. PDF cần MiKTeX; nếu chưa có, ứng dụng vẫn cho phép xuất TEX.</div></div></div>
-            <div class="col-md-6"><div class="bg-body shadow-sm rounded-2 p-3 h-100"><strong>Dữ liệu local</strong><div class="small text-muted mt-1">Ứng dụng chạy trên máy hiện tại, dữ liệu được lưu cục bộ và không cần Internet cho các chức năng chính.</div></div></div>
-            <div class="col-md-6"><div class="bg-body shadow-sm rounded-2 p-3 h-100"><strong>Khi chuyển máy</strong><div class="small text-muted mt-1">Cần sao lưu database từ trang quản trị hoặc giữ nguyên thư mục dữ liệu ứng dụng.</div></div></div>
+    <section>
+        <div class="admin-panel-card p-4">
+            <h3 class="h5 fw-bold mb-3"><i class="fa-solid fa-circle-info text-primary me-2"></i>Thông tin chung</h3>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <div class="fw-bold mb-1"><i class="fa-solid fa-user-gear text-primary me-2"></i>Hồ sơ cá nhân</div>
+                        <div class="small text-muted">Chỉnh sửa họ tên hiển thị, tên đăng nhập và đổi mật khẩu trong biểu tượng hồ sơ trên thanh điều hướng.</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <div class="fw-bold mb-1"><i class="fa-solid fa-file-export text-primary me-2"></i>Xuất file</div>
+                        <div class="small text-muted">TEX lưu trực tiếp vào thư mục xuất đã chọn. PDF cần MiKTeX hoặc TeX Live; nếu chưa có, ứng dụng vẫn cho phép xuất TEX.</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <div class="fw-bold mb-1"><i class="fa-solid fa-database text-primary me-2"></i>Dữ liệu local</div>
+                        <div class="small text-muted">Khi chạy bản cục bộ trên máy cá nhân, dữ liệu được lưu tại máy và không cần Internet cho các chức năng chính.</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="bg-body-tertiary border rounded-3 p-3 h-100">
+                        <div class="fw-bold mb-1"><i class="fa-solid fa-cloud-arrow-down text-primary me-2"></i>Khi chuyển máy</div>
+                        <div class="small text-muted">Cần sao lưu database từ trang quản trị hoặc giữ nguyên thư mục dữ liệu ứng dụng.</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 </div>

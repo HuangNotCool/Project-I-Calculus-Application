@@ -1,83 +1,123 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="row" data-aos="fade-up">
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm border-0 rounded-3 text-center p-4">
-                <div class="mb-3">
-                    <i class="fa-solid {{ 'fa-shield-halved' if user.role == 'admin' else 'fa-user-graduate' }} text-primary" style="font-size: 5rem;"></i>
+<div class="container py-4">
+    <div class="dashboard-hero-navy p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+                    style="width: 60px; height: 60px; font-size: 1.5rem; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.28);">
+                    {{ (user.display_name or user.username)[:1]|upper }}
                 </div>
-                <h4 class="fw-bold mb-1">{{ user.display_name }}</h4>
-                <div class="text-muted small mb-2">@{{ user.username }}</div>
-                <span class="badge bg-primary mb-3">
-                    {{ 'Quản trị viên' if user.role == 'admin' else 'Sinh viên' if user.role == 'student' else 'Giảng viên' }}
-                </span>
-                <ul class="list-group list-group-flush text-start mt-3">
-                    {% if user.role == 'student' %}
-                    <li class="list-group-item px-0">
-                        <span class="text-muted d-block small"><i class="fa-solid fa-id-card me-2"></i>Mã số sinh viên</span>
-                        <strong>{{ user.student_code or 'Chưa cập nhật' }}</strong>
-                        {% if user.student_code_verified %}
-                        <span class="badge text-bg-success ms-2">
-                            <i class="fa-solid fa-circle-check me-1"></i>Đã xác minh
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(245,158,11,0.22); color: #fde68a; border: 1px solid rgba(245,158,11,0.35);">
+                            <i class="fa-solid {{ 'fa-shield-halved' if user.role == 'admin' else 'fa-chalkboard-user' if user.role == 'teacher' else 'fa-user-graduate' }} me-1"></i>
+                            {{ 'Quản trị viên' if user.role == 'admin' else 'Sinh viên' if user.role == 'student' else 'Giảng viên' }}
+                        </span>
+                        {% if user.role == 'student' and user.student_code_verified %}
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(16,185,129,0.22); color: #a7f3d0; border: 1px solid rgba(16,185,129,0.35);">
+                            <i class="fa-solid fa-circle-check me-1"></i>MSSV đã xác minh
                         </span>
                         {% endif %}
+                    </div>
+                    <h2 class="fw-bold mb-0 text-white">{{ user.display_name }}</h2>
+                    <div class="small" style="color: rgba(248,250,252,0.8);">@{{ user.username }}</div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('admin_dashboard') if user.role == 'admin' else url_for('teacher_dashboard') if user.role == 'teacher' else url_for('student_dashboard') }}"
+                    class="btn btn-light rounded-pill fw-bold px-4">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Trang chính
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4" data-aos="fade-up">
+        <div class="col-lg-4">
+            <div class="admin-panel-card p-4 h-100">
+                <div class="text-center pb-3 mb-3 border-bottom">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle text-white fw-bold mb-3 shadow-sm"
+                        style="width: 80px; height: 80px; font-size: 2rem; background: linear-gradient(135deg, #0f294a 0%, #1d4ed8 100%);">
+                        {{ (user.display_name or user.username)[:1]|upper }}
+                    </div>
+                    <h4 class="fw-bold mb-1">{{ user.display_name }}</h4>
+                    <div class="text-muted small mb-2">@{{ user.username }}</div>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
+                        {{ 'Quản trị viên' if user.role == 'admin' else 'Sinh viên' if user.role == 'student' else 'Giảng viên' }}
+                    </span>
+                </div>
+
+                <ul class="list-group list-group-flush text-start">
+                    {% if user.role == 'student' %}
+                    <li class="list-group-item bg-transparent px-0 py-2">
+                        <span class="text-muted d-block small mb-1"><i class="fa-solid fa-id-card me-2 text-primary"></i>Mã số sinh viên</span>
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <strong>{{ user.student_code or 'Chưa cập nhật' }}</strong>
+                            {% if user.student_code_verified %}
+                            <span class="badge text-bg-success">
+                                <i class="fa-solid fa-circle-check me-1"></i>Đã xác minh
+                            </span>
+                            {% endif %}
+                        </div>
                     </li>
-                    <li class="list-group-item px-0">
-                        <span class="text-muted d-block small"><i class="fa-solid fa-school me-2"></i>Trường</span>
+                    <li class="list-group-item bg-transparent px-0 py-2">
+                        <span class="text-muted d-block small mb-1"><i class="fa-solid fa-school me-2 text-primary"></i>Trường</span>
                         <strong>{{ user.school_name or 'Chưa cập nhật' }}</strong>
                     </li>
-                    <li class="list-group-item px-0">
-                        <span class="text-muted d-block small"><i class="fa-solid fa-book-open me-2"></i>Ngành</span>
+                    <li class="list-group-item bg-transparent px-0 py-2">
+                        <span class="text-muted d-block small mb-1"><i class="fa-solid fa-book-open me-2 text-primary"></i>Ngành</span>
                         <strong>{{ user.major or 'Chưa cập nhật' }}</strong>
                     </li>
                     {% endif %}
                     {% if user.role != 'admin' %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                        <span class="text-muted"><i class="fa-solid fa-calendar-days me-2"></i>Ngày gia nhập</span>
-                        <strong>Hôm nay</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                        <span class="text-muted"><i class="fa-solid fa-medal me-2"></i>Tổng huy hiệu</span>
-                        <strong>{{ user.badges|length }}</strong>
+                    <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-2">
+                        <span class="text-muted"><i class="fa-solid fa-medal me-2 text-warning"></i>Tổng huy hiệu</span>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 fs-6">
+                            {{ user.badges|length }}
+                        </span>
                     </li>
                     {% endif %}
                 </ul>
             </div>
         </div>
 
-        <div class="col-md-8">
-            <div class="card shadow-sm border-0 rounded-3 p-4 mb-4">
-                <h4 class="fw-bold text-primary border-bottom pb-3 mb-4">
-                    <i class="fa-solid fa-user-pen me-2"></i>Chỉnh sửa thông tin
+        <div class="col-lg-8">
+            <div class="admin-panel-card p-4 mb-4">
+                <h4 class="fw-bold border-bottom pb-3 mb-4 d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary"
+                        style="width: 36px; height: 36px;">
+                        <i class="fa-solid fa-user-pen"></i>
+                    </span>
+                    <span>Chỉnh sửa thông tin</span>
                 </h4>
                 <form method="POST" action="{{ url_for('update_profile') }}">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label fw-bold">Họ và tên</label>
+                            <label class="form-label fw-bold small">Họ và tên</label>
                             <input type="text" name="full_name" value="{{ user.full_name or '' }}" minlength="2" maxlength="150"
-                                autocomplete="name" class="form-control bg-body-tertiary border-0 py-2" required>
+                                autocomplete="name" class="form-control register-input" required>
                             <div class="form-text">Tên hiển thị trong lớp học và bảng điểm.</div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-bold">Tên đăng nhập</label>
+                            <label class="form-label fw-bold small">Tên đăng nhập</label>
                             <input type="text" name="username" value="{{ user.username }}" minlength="3" maxlength="50"
-                                pattern="[a-z0-9._-]+" class="form-control bg-body-tertiary border-0 py-2"
+                                pattern="[a-z0-9._-]+" class="form-control register-input"
                                 {{ 'readonly' if user.role == 'admin' else '' }} required>
                             <div class="form-text">Dùng để đăng nhập, không dùng làm tên hiển thị trong lớp.</div>
                         </div>
                         {% if user.role == 'student' %}
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">
+                            <label class="form-label fw-bold small">
                                 Mã số sinh viên
                                 {% if user.student_code_verified %}
                                 <span class="badge text-bg-success ms-1">Đã xác minh</span>
                                 {% endif %}
                             </label>
                             <input type="text" name="student_code" value="{{ user.student_code or '' }}" minlength="5" maxlength="30"
-                                pattern="[A-Za-z0-9-]+" class="form-control bg-body-tertiary border-0 py-2"
+                                pattern="[A-Za-z0-9-]+" class="form-control register-input"
                                 {{ 'readonly' if user.student_code_verified else '' }} required>
                             {% if user.student_code_verified %}
                             <div class="form-text text-success">
@@ -88,47 +128,51 @@
                             {% endif %}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Trường</label>
+                            <label class="form-label fw-bold small">Trường</label>
                             <input type="text" name="school_name" value="{{ user.school_name or '' }}" list="profileSchoolSuggestions"
-                                minlength="2" maxlength="200" class="form-control bg-body-tertiary border-0 py-2" required>
+                                minlength="2" maxlength="200" class="form-control register-input" required>
                             <datalist id="profileSchoolSuggestions">
                                 <option value="Đại học Bách Khoa Hà Nội"></option>
                             </datalist>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-bold">Ngành</label>
+                            <label class="form-label fw-bold small">Ngành</label>
                             <input type="text" name="major" value="{{ user.major or '' }}" minlength="2" maxlength="150"
-                                class="form-control bg-body-tertiary border-0 py-2" required>
+                                class="form-control register-input" required>
                         </div>
                         {% endif %}
                     </div>
-                    <button type="submit" class="btn btn-primary rounded-pill fw-bold px-4 mt-4">
+                    <button type="submit" class="btn btn-register rounded-pill fw-bold px-4 mt-4">
                         <i class="fa-solid fa-floppy-disk me-2"></i>Lưu thông tin
                     </button>
                 </form>
             </div>
 
-            <div class="card shadow-sm border-0 rounded-3 p-4 mb-4">
-                <h4 class="fw-bold text-primary border-bottom pb-3 mb-4">
-                    <i class="fa-solid fa-key me-2"></i>Đổi mật khẩu
+            <div class="admin-panel-card p-4 mb-4">
+                <h4 class="fw-bold border-bottom pb-3 mb-4 d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-warning-subtle text-warning-emphasis"
+                        style="width: 36px; height: 36px;">
+                        <i class="fa-solid fa-key"></i>
+                    </span>
+                    <span>Đổi mật khẩu</span>
                 </h4>
                 <form method="POST" action="{{ url_for('change_password') }}">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label fw-bold">Mật khẩu hiện tại</label>
+                            <label class="form-label fw-bold small">Mật khẩu hiện tại</label>
                             <input type="password" name="current_password" autocomplete="current-password"
-                                class="form-control bg-body-tertiary border-0 py-2" required>
+                                class="form-control register-input" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Mật khẩu mới</label>
+                            <label class="form-label fw-bold small">Mật khẩu mới</label>
                             <input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password"
-                                class="form-control bg-body-tertiary border-0 py-2" required>
+                                class="form-control register-input" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Nhập lại mật khẩu mới</label>
+                            <label class="form-label fw-bold small">Nhập lại mật khẩu mới</label>
                             <input type="password" name="confirm_password" minlength="8" maxlength="128" autocomplete="new-password"
-                                class="form-control bg-body-tertiary border-0 py-2" required>
+                                class="form-control register-input" required>
                         </div>
                     </div>
                     <button type="submit" class="btn btn-outline-primary rounded-pill fw-bold px-4 mt-4">
@@ -138,31 +182,38 @@
             </div>
 
             {% if user.role != 'admin' %}
-            <div class="card shadow-sm border-0 rounded-3 p-4">
-                <h4 class="fw-bold text-primary border-bottom pb-3 mb-4">
-                    <i class="fa-solid fa-trophy me-2 text-warning"></i>Bộ Sưu Tập Thành Tựu
+            <div class="admin-panel-card p-4">
+                <h4 class="fw-bold border-bottom pb-3 mb-4 d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-warning-subtle text-warning"
+                        style="width: 36px; height: 36px;">
+                        <i class="fa-solid fa-trophy"></i>
+                    </span>
+                    <span>Bộ Sưu Tập Thành Tựu</span>
                 </h4>
                 {% if user.badges %}
-                    <div class="row g-3">
-                        {% for badge in user.badges %}
-                        <div class="col-md-6">
-                            <div class="d-flex align-items-center p-3 border rounded-3 bg-light" style="transition: transform 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
-                                <div class="me-3">
-                                    <i class="fa-solid {{ badge.icon }} {{ badge.color }}" style="font-size: 2.5rem;"></i>
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold mb-1">{{ badge.name }}</h6>
-                                    <p class="text-muted small mb-0">{{ badge.description }}</p>
-                                </div>
+                <div class="row g-3">
+                    {% for badge in user.badges %}
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center p-3 border rounded-4 bg-body-tertiary h-100"
+                            style="transition: transform 0.2s ease;"
+                            onmouseover="this.style.transform='translateY(-3px)'"
+                            onmouseout="this.style.transform='translateY(0)'">
+                            <div class="me-3 flex-shrink-0">
+                                <i class="fa-solid {{ badge.icon }} {{ badge.color }}" style="font-size: 2.35rem;"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ badge.name }}</h6>
+                                <p class="text-muted small mb-0">{{ badge.description }}</p>
                             </div>
                         </div>
-                        {% endfor %}
                     </div>
+                    {% endfor %}
+                </div>
                 {% else %}
-                    <div class="text-center text-muted mt-5">
-                        <i class="fa-regular fa-folder-open fs-1 mb-3 text-secondary"></i>
-                        <p>Bạn chưa sở hữu huy hiệu nào. Hãy bắt đầu làm bài tập nhé!</p>
-                    </div>
+                <div class="text-center text-muted py-4">
+                    <i class="fa-regular fa-folder-open fs-1 mb-3 text-secondary opacity-50"></i>
+                    <p class="mb-0">Bạn chưa sở hữu huy hiệu nào. Hãy bắt đầu làm bài tập nhé!</p>
+                </div>
                 {% endif %}
             </div>
             {% endif %}

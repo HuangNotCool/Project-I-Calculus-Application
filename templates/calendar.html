@@ -3,10 +3,6 @@
 
 <style>
     .calendar-shell { max-width: 1500px; }
-    .calendar-toolbar {
-        background: var(--bs-body-bg);
-        border-bottom: 1px solid var(--bs-border-color);
-    }
     .calendar-weekdays,
     .calendar-grid {
         display: grid;
@@ -19,6 +15,7 @@
         font-weight: 700;
         text-align: center;
         text-transform: uppercase;
+        background: var(--bs-tertiary-bg);
     }
     .calendar-day {
         min-height: 138px;
@@ -29,7 +26,7 @@
     }
     .calendar-day:nth-child(7n) { border-right: 0; }
     .calendar-day.is-outside { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); }
-    .calendar-day.is-today { box-shadow: inset 0 0 0 2px var(--bs-primary); }
+    .calendar-day.is-today { box-shadow: inset 0 0 0 2px #1d4ed8; }
     .calendar-date {
         width: 28px;
         height: 28px;
@@ -40,18 +37,19 @@
         font-weight: 700;
         font-size: .85rem;
     }
-    .calendar-day.is-today .calendar-date { background: var(--bs-primary); color: #fff; }
+    .calendar-day.is-today .calendar-date { background: #1d4ed8; color: #fff; }
     .calendar-event {
         display: block;
         width: 100%;
         border: 0;
         border-left: 3px solid currentColor;
+        border-radius: 6px;
         background: var(--bs-tertiary-bg);
         color: var(--bs-body-color);
         font-size: .75rem;
         line-height: 1.25;
         text-align: left;
-        padding: .35rem .4rem;
+        padding: .35rem .45rem;
         margin-top: .35rem;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -73,38 +71,41 @@
     }
 </style>
 
-<div class="container-fluid calendar-shell px-3 px-lg-4 mt-4">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
-        <div>
-            <div class="text-primary fw-bold small text-uppercase mb-1">
-                {{ 'Lịch quản lý giảng dạy' if current_user.role == 'teacher' else 'Lịch học tập cá nhân' }}
+<div class="container-fluid calendar-shell px-3 px-lg-4 py-4">
+    <div class="dashboard-hero-navy p-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="small fw-bold text-uppercase mb-1" style="color: #fde68a; letter-spacing: 0.04em;">
+                    <i class="fa-regular fa-calendar-days me-1"></i>
+                    {{ 'Lịch quản lý giảng dạy' if current_user.role == 'teacher' else 'Lịch học tập cá nhân' }}
+                </div>
+                <h1 class="h2 fw-bold mb-1 text-white">Lịch bài tập</h1>
+                <p class="mb-0 small" style="color: rgba(248,250,252,0.82);">Theo dõi thời gian mở đề, hạn nộp và trạng thái kết quả theo từng lớp.</p>
             </div>
-            <h1 class="h2 fw-bold mb-1">Lịch bài tập</h1>
-            <p class="text-muted mb-0">Theo dõi thời gian mở đề, hạn nộp và trạng thái kết quả theo từng lớp.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ url_for('teacher_dashboard') if current_user.role == 'teacher' else url_for('student_dashboard') }}"
-                class="btn btn-outline-secondary fw-bold">
-                <i class="fa-solid fa-arrow-left me-2"></i>Trang chính
-            </a>
-            <button class="btn btn-primary fw-bold" onclick="goToToday()">
-                <i class="fa-regular fa-calendar-check me-2"></i>Hôm nay
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('teacher_dashboard') if current_user.role == 'teacher' else url_for('student_dashboard') }}"
+                    class="btn btn-outline-light rounded-pill fw-bold px-3">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Trang chính
+                </a>
+                <button class="btn btn-light rounded-pill fw-bold px-4" onclick="goToToday()">
+                    <i class="fa-regular fa-calendar-check me-2 text-primary"></i>Hôm nay
+                </button>
+            </div>
         </div>
     </div>
 
-    <div class="calendar-toolbar p-3 p-lg-4 shadow-sm rounded-3 mb-4">
+    <div class="admin-panel-card p-3 p-lg-4 mb-4">
         <div class="row g-3 align-items-end">
             <div class="col-lg-4">
                 <div class="d-flex align-items-center gap-2">
-                    <button class="btn btn-outline-secondary" onclick="changeMonth(-1)" title="Tháng trước"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="btn btn-outline-secondary rounded-3" onclick="changeMonth(-1)" title="Tháng trước"><i class="fa-solid fa-chevron-left"></i></button>
                     <h2 class="h4 fw-bold mb-0 text-center flex-grow-1" id="calendarMonthTitle">Đang tải...</h2>
-                    <button class="btn btn-outline-secondary" onclick="changeMonth(1)" title="Tháng sau"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button class="btn btn-outline-secondary rounded-3" onclick="changeMonth(1)" title="Tháng sau"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
             <div class="col-md-6 col-lg-4">
                 <label class="form-label small fw-bold text-muted">Lớp học</label>
-                <select id="calendarClassFilter" class="form-select" onchange="loadCalendarEvents()">
+                <select id="calendarClassFilter" class="form-select register-input" onchange="loadCalendarEvents()">
                     <option value="">Tất cả lớp</option>
                     {% for classroom in classes %}
                     <option value="{{ classroom.id }}">{{ classroom.name }} · {{ classroom.code }}</option>
@@ -113,7 +114,7 @@
             </div>
             <div class="col-md-6 col-lg-4">
                 <label class="form-label small fw-bold text-muted">Trạng thái</label>
-                <select id="calendarStatusFilter" class="form-select" onchange="loadCalendarEvents()">
+                <select id="calendarStatusFilter" class="form-select register-input" onchange="loadCalendarEvents()">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="scheduled">Sắp mở</option>
                     <option value="open">Đang mở</option>
@@ -126,13 +127,13 @@
     </div>
 
     <div id="calendarError" class="alert alert-danger d-none"></div>
-    <div class="d-none calendar-mobile-note alert alert-info">
+    <div class="d-none calendar-mobile-note alert alert-info rounded-3">
         Trên màn hình nhỏ, lịch được trình bày dưới dạng danh sách để dễ theo dõi.
     </div>
 
     <div class="row g-4">
         <div class="col-xl-9 calendar-month-view">
-            <section class="bg-body shadow-sm rounded-3 overflow-hidden">
+            <section class="admin-panel-card overflow-hidden">
                 <div class="calendar-weekdays">
                     <div class="calendar-weekday">Thứ 2</div>
                     <div class="calendar-weekday">Thứ 3</div>
@@ -147,7 +148,7 @@
         </div>
 
         <div class="col-xl-3">
-            <section class="bg-body shadow-sm rounded-3 overflow-hidden">
+            <section class="admin-panel-card overflow-hidden">
                 <div class="p-3 border-bottom">
                     <h2 class="h5 fw-bold mb-1">Lịch trong tháng</h2>
                     <div class="small text-muted" id="agendaSummary">Đang tải...</div>
@@ -157,7 +158,7 @@
                 </div>
             </section>
 
-            <section class="bg-body shadow-sm rounded-3 overflow-hidden mt-4" id="unscheduledSection">
+            <section class="admin-panel-card overflow-hidden mt-4" id="unscheduledSection">
                 <div class="p-3 border-bottom">
                     <h2 class="h6 fw-bold mb-1">Chưa đặt thời gian</h2>
                     <div class="small text-muted">Các bài chưa có ngày mở hoặc hạn nộp.</div>
@@ -170,15 +171,15 @@
 
 <div class="modal fade" id="calendarEventModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header exam-modal-header-navy">
                 <h2 class="modal-title h5 fw-bold" id="calendarEventTitle">Chi tiết bài tập</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body" id="calendarEventBody"></div>
-            <div class="modal-footer">
-                <button class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
-                <a class="btn btn-primary fw-bold" id="calendarEventLink" href="#">Mở nội dung</a>
+            <div class="modal-body p-4" id="calendarEventBody"></div>
+            <div class="modal-footer border-0 bg-body-tertiary">
+                <button class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
+                <a class="btn btn-register rounded-pill fw-bold px-4" id="calendarEventLink" href="#">Mở nội dung</a>
             </div>
         </div>
     </div>

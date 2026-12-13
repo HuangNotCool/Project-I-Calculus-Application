@@ -1136,6 +1136,96 @@ footer {
     }
 }
 
+/* --- GENERATOR SEGMENTED TABS, TOPIC CHIPS & HANDBOOK --- */
+.segmented-tabs {
+    background: var(--surface-band);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 0.35rem;
+}
+
+.segmented-tabs .nav-link {
+    border: 0 !important;
+    border-radius: 12px !important;
+    color: var(--text-heading) !important;
+    background: transparent !important;
+    transition: all 0.18s ease;
+}
+
+.segmented-tabs .nav-link:hover {
+    background: rgba(29, 78, 216, 0.08) !important;
+}
+
+.segmented-tabs .nav-link.active {
+    background: linear-gradient(135deg, #0f294a 0%, #1d4ed8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.28);
+}
+
+.segmented-tabs .nav-link.active i {
+    color: #fde68a !important;
+}
+
+[data-bs-theme="dark"] .segmented-tabs {
+    background: #0f172a;
+}
+
+[data-bs-theme="dark"] .segmented-tabs .nav-link {
+    color: #cbd5e1 !important;
+}
+
+.topic-pick-chip {
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--surface-card);
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: 100%;
+}
+
+.topic-pick-chip:hover {
+    border-color: rgba(29, 78, 216, 0.45);
+    background: rgba(29, 78, 216, 0.04);
+}
+
+.topic-pick-chip:has(input:checked) {
+    border-color: #1d4ed8;
+    background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+
+[data-bs-theme="dark"] .topic-pick-chip:has(input:checked) {
+    border-color: #60a5fa;
+    background: rgba(29, 78, 216, 0.22);
+}
+
+.handbook-formula-box {
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+}
+
+[data-bs-theme="dark"] .handbook-formula-box {
+    background: #17253b;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+.exam-modal-header-navy {
+    background: linear-gradient(135deg, #091a33 0%, #123462 60%, #1d4ed8 100%);
+    color: #ffffff;
+    border-bottom: 0;
+}
+
+.exam-modal-header-navy .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,

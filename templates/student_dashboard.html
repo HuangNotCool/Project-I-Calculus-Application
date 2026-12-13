@@ -211,9 +211,9 @@
                         <h5 class="text-body fw-bold">Bạn chưa tham gia lớp học nào</h5>
                         <p class="text-muted small mb-4">Xin Giảng viên mã lớp (VD: HUST-XXXX) để bắt đầu nhận bài tập.
                         </p>
-                        <button class="btn rounded-pill px-4 fw-bold shadow text-white hover-lift"
-                            style="background-color: #ff6600;" data-bs-toggle="modal" data-bs-target="#joinClassModal">
-                            Tham gia lớp ngay
+                        <button class="btn btn-register rounded-pill px-4 fw-bold shadow"
+                            data-bs-toggle="modal" data-bs-target="#joinClassModal">
+                            <i class="fa-solid fa-plus me-2"></i>Tham gia lớp ngay
                         </button>
                     </div>
                     {% endif %}
@@ -222,32 +222,133 @@
             </div>
 
             <div class="tab-pane fade" id="tab-roadmap" role="tabpanel">
-                <h4 class="fw-bold text-primary mb-4"><i class="fa-solid fa-map-location-dot me-2"></i>Khai thác học
-                    liệu (Lộ trình)</h4>
-                <div class="accordion shadow-sm rounded-4 overflow-hidden bg-body" id="roadmapAccordion">
-                    <div class="accordion-item border-0 border-bottom border-secondary-subtle">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <h4 class="fw-bold mb-1"><i class="fa-solid fa-book-open-reader me-2 text-primary"></i>Sổ tay Công thức &amp; Lý thuyết Giải tích I</h4>
+                        <p class="text-muted small mb-0">Tóm tắt trọng tâm 6 chuyên đề bám sát ngân hàng đề thi Giải tích Bách Khoa.</p>
+                    </div>
+                    <button type="button" class="btn btn-register btn-sm rounded-pill px-4 fw-semibold" onclick="switchToTab('tab-practice')">
+                        <i class="fa-solid fa-pen-to-square me-1"></i>Vào làm bài tập ngay
+                    </button>
+                </div>
+
+                <div class="accordion faq-accordion shadow-sm rounded-4 overflow-hidden bg-body" id="roadmapAccordion">
+                    <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button fw-bold fs-5 bg-body text-body" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#collapseOne">
-                                Chương 1: Giới hạn và Liên tục
+                            <button class="accordion-button fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic1" aria-expanded="true">
+                                <span class="badge rounded-pill me-2" style="background: #dbeafe; color: #1e40af;">01</span>
+                                Tập xác định của hàm số &amp; Hàm lượng giác ngược
                             </button>
                         </h2>
-                        <div id="collapseOne" class="accordion-collapse collapse show bg-body"
-                            data-bs-parent="#roadmapAccordion">
+                        <div id="roadmapTopic1" class="accordion-collapse collapse show" data-bs-parent="#roadmapAccordion">
                             <div class="accordion-body">
-                                <div class="list-group list-group-flush">
-                                    <a href="#"
-                                        class="list-group-item list-group-item-action d-flex align-items-center p-3 bg-transparent border-0">
-                                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 me-3">
-                                            <i class="fa-solid fa-circle-play fs-4"></i>
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <h6 class="mb-0 fw-bold text-body">Bài 1: Định nghĩa và tính chất của Giới
-                                                hạn</h6>
-                                            <small class="text-muted">Video bài giảng • 15 phút</small>
-                                        </div>
-                                    </a>
+                                <p class="small text-muted mb-2">Các điều kiện xác định thường gặp trong bài tập Giải tích I:</p>
+                                <div class="handbook-formula-box mb-2">
+                                    \[
+                                    \begin{aligned}
+                                    y = \arcsin(u(x)),\; \arccos(u(x)) &\iff -1 \le u(x) \le 1 \\
+                                    y = \ln(u(x)) &\iff u(x) > 0, \qquad y = \sqrt[2k]{u(x)} \iff u(x) \ge 0
+                                    \end{aligned}
+                                    \]
                                 </div>
+                                <div class="small text-muted"><i class="fa-solid fa-lightbulb text-warning me-1"></i><strong>Mẹo:</strong> Luôn lấy giao của tất cả các điều kiện và chú ý loại nghiệm làm mẫu số bằng 0.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic2">
+                                <span class="badge rounded-pill me-2" style="background: #fef3c7; color: #92400e;">02</span>
+                                Bảng Vô cùng bé (VCB) tương đương khi \(x \to 0\)
+                            </button>
+                        </h2>
+                        <div id="roadmapTopic2" class="accordion-collapse collapse" data-bs-parent="#roadmapAccordion">
+                            <div class="accordion-body">
+                                <div class="handbook-formula-box mb-2">
+                                    \[
+                                    \begin{aligned}
+                                    \sin x \sim x,\quad \tan x \sim x,\quad \arcsin x \sim x,\quad \arctan x \sim x \\
+                                    1 - \cos x \sim \frac{x^2}{2},\quad e^x - 1 \sim x,\quad \ln(1+x) \sim x,\quad (1+x)^\alpha - 1 \sim \alpha x
+                                    \end{aligned}
+                                    \]
+                                </div>
+                                <div class="small text-muted"><i class="fa-solid fa-triangle-exclamation text-danger me-1"></i><strong>Lưu ý:</strong> Chỉ thay VCB tương đương trực tiếp trong phép <em>nhân</em> và <em>chia</em>; với hiệu hai VCB cùng bậc cần dùng khai triển Taylor.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic3">
+                                <span class="badge rounded-pill me-2" style="background: #d1fae5; color: #065f46;">03</span>
+                                Khử dạng vô định \(0/0\) khi \(x \to 0\) &amp; Quy tắc L'Hôpital
+                            </button>
+                        </h2>
+                        <div id="roadmapTopic3" class="accordion-collapse collapse" data-bs-parent="#roadmapAccordion">
+                            <div class="accordion-body">
+                                <div class="handbook-formula-box mb-2">
+                                    \[
+                                    \lim_{x \to x_0} \frac{f(x)}{g(x)} = \lim_{x \to x_0} \frac{f'(x)}{g'(x)} \quad \left(\text{dạng } \frac{0}{0} \text{ hoặc } \frac{\infty}{\infty}\right)
+                                    \]
+                                </div>
+                                <p class="small text-muted mb-0">Khi biểu thức chứa \(\sin(ax), \ln(1+bx), e^{cx}-1\), ưu tiên thay VCB tương đương trước để tính nhanh gọn và ít sai dấu hơn.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic4">
+                                <span class="badge rounded-pill me-2" style="background: #e0f2fe; color: #075985;">04</span>
+                                Giới hạn khi \(x \to \infty\) &amp; Dạng vô định \(1^\infty\)
+                            </button>
+                        </h2>
+                        <div id="roadmapTopic4" class="accordion-collapse collapse" data-bs-parent="#roadmapAccordion">
+                            <div class="accordion-body">
+                                <div class="handbook-formula-box mb-2">
+                                    \[
+                                    \lim_{x \to \infty} \left(1 + \frac{a}{x}\right)^{bx} = e^{ab}, \qquad u(x)^{v(x)} = e^{v(x)\ln u(x)} \sim e^{v(x)(u(x)-1)} \; (u \to 1)
+                                    \]
+                                </div>
+                                <p class="small text-muted mb-0">Với phân thức hữu tỉ khi \(x \to \infty\), chia cả tử và mẫu cho lũy thừa bậc cao nhất của \(x\) (chú ý dấu của \(\sqrt{x^2} = |x|\) khi \(x \to -\infty\)).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic5">
+                                <span class="badge rounded-pill me-2" style="background: #fee2e2; color: #991b1b;">05</span>
+                                Tính liên tục của hàm số theo tham số
+                            </button>
+                        </h2>
+                        <div id="roadmapTopic5" class="accordion-collapse collapse" data-bs-parent="#roadmapAccordion">
+                            <div class="accordion-body">
+                                <div class="handbook-formula-box mb-2">
+                                    \[
+                                    f \text{ liên tục tại } x_0 \iff \lim_{x \to x_0^+} f(x) = \lim_{x \to x_0^-} f(x) = f(x_0)
+                                    \]
+                                </div>
+                                <p class="small text-muted mb-0">Với hàm cho bởi 2 nhánh tại \(x = x_0\), tính giới hạn nhánh \(x \neq x_0\) rồi cho bằng giá trị \(f(x_0)\) để tìm tham số \(m\).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#roadmapTopic6">
+                                <span class="badge rounded-pill me-2" style="background: #ede9fe; color: #5b21b6;">06</span>
+                                Phân loại điểm gián đoạn tại \(x_0\)
+                            </button>
+                        </h2>
+                        <div id="roadmapTopic6" class="accordion-collapse collapse" data-bs-parent="#roadmapAccordion">
+                            <div class="accordion-body">
+                                <ul class="small text-muted mb-0 d-flex flex-column gap-2">
+                                    <li><strong>Gián đoạn bỏ được:</strong> Tồn tại giới hạn hữu hạn \(\lim_{x \to x_0^+} f(x) = \lim_{x \to x_0^-} f(x) = L\), nhưng \(f(x_0)\) không xác định hoặc \(f(x_0) \neq L\).</li>
+                                    <li><strong>Gián đoạn loại I (bước nhảy):</strong> Hai giới hạn một phía đều hữu hạn nhưng khác nhau: \(f(x_0^+) \neq f(x_0^-)\).</li>
+                                    <li><strong>Gián đoạn loại II:</strong> Ít nhất một trong hai giới hạn một phía bằng \(\pm\infty\) hoặc không tồn tại.</li>
+                                </ul>
                             </div>
                         </div>
                     </div>
@@ -350,8 +451,8 @@
                 <p class="text-muted mb-4">Xin Giảng viên mã lớp (VD: HUST-XXXX) và nhập vào bên dưới để vào lớp.</p>
                 <form id="joinClassForm" onsubmit="event.preventDefault(); joinClassAjax();">
                     <input type="text" id="classCodeInput" name="class_code"
-                        class="form-control form-control-lg border-2 py-3 fw-bold text-uppercase fs-4 font-monospace text-center text-success mb-3 shadow-sm"
-                        style="border-color: #007bff; letter-spacing: 2px;" placeholder="Nhập mã lớp..." required>
+                        class="form-control form-control-lg register-input py-3 fw-bold text-uppercase fs-4 font-monospace text-center text-primary mb-3 shadow-sm"
+                        style="letter-spacing: 2px;" placeholder="Nhập mã lớp..." required>
                     <div id="joinSuccessAlert"
                         class="alert alert-success d-none rounded-3 border-0 shadow-sm text-start small">
                         <i class="fa-solid fa-circle-check me-2"></i><strong>Thành công!</strong> Đang tải dữ liệu...
@@ -361,9 +462,8 @@
                         <i class="fa-solid fa-circle-xmark me-2"></i><span id="joinErrorMsg">Mã lớp không hợp lệ.</span>
                     </div>
                     <button type="submit" id="btnJoinClass"
-                        class="btn rounded-pill px-5 py-3 fw-bold text-white shadow-sm w-100 hover-lift fs-5 mt-2"
-                        style="background-color: #ff6600;">
-                        Xác nhận tham gia
+                        class="btn btn-register rounded-pill px-5 py-3 fw-bold shadow-sm w-100 fs-5 mt-2">
+                        <i class="fa-solid fa-door-open me-2"></i>Xác nhận tham gia
                     </button>
                 </form>
             </div>
@@ -372,20 +472,23 @@
 </div>
 
 <div class="modal fade" id="takeAssignmentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-        <div class="modal-content border-0 shadow-lg rounded-4 bg-body">
-            <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
-                <div>
-                    <h4 class="modal-title fw-bold text-primary mb-1" id="takeAssignmentTitle">
-                        <i class="fa-solid fa-file-pen me-2"></i>Làm bài tập
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-body">
+            <div class="modal-header exam-modal-header-navy px-4 py-3">
+                <div class="min-w-0">
+                    <h4 class="modal-title fw-bold text-white mb-1 text-truncate" id="takeAssignmentTitle">
+                        <i class="fa-solid fa-file-pen me-2 text-warning"></i>Làm bài tập
                     </h4>
-                    <p class="text-muted small mb-0" id="takeAssignmentMeta">Đang tải...</p>
-                    <p class="small mb-0 text-muted d-none" id="takeAssignmentSaveStatus">
-                        <i class="fa-solid fa-cloud-arrow-up me-1"></i><span>Chưa có thay đổi</span>
-                    </p>
+                    <div class="d-flex flex-wrap align-items-center gap-2 small arch-subtext">
+                        <span id="takeAssignmentMeta">Đang tải...</span>
+                        <span id="takeAssignmentProgressBadge" class="badge rounded-pill d-none" style="background: rgba(255,255,255,0.2); color: #ffffff;">Đã chọn 0/0</span>
+                        <span class="d-none" id="takeAssignmentSaveStatus">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i><span>Chưa có thay đổi</span>
+                        </span>
+                    </div>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <span id="takeAssignmentTimer" class="badge bg-danger rounded-pill fs-6 px-3 py-2 d-none">
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <span id="takeAssignmentTimer" class="badge bg-warning text-dark rounded-pill fs-6 px-3 py-2 d-none shadow-sm">
                         <i class="fa-solid fa-clock me-1"></i><span id="takeAssignmentTimerText">00:00</span>
                     </span>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -440,11 +543,7 @@
         box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important;
     }
 
-    .nav-pills .list-group-item.active {
-        background-color: transparent !important;
-        color: #007bff !important;
-        font-weight: 800 !important;
-    }
+
 </style>
 
 <script>
@@ -464,7 +563,31 @@
         });
 
         if (tabId === 'tab-practice') {
-            loadStudentAssignments();
+            const examFormEl = document.getElementById('takeAssignmentForm');
+        if (examFormEl) {
+            const refreshProgress = () => {
+                const badge = document.getElementById('takeAssignmentProgressBadge');
+                if (!badge) return;
+                const groups = new Set();
+                const answered = new Set();
+                examFormEl.querySelectorAll('input[type="radio"][name^="q_"]').forEach((inp) => {
+                    groups.add(inp.name);
+                    if (inp.checked) answered.add(inp.name);
+                });
+                if (groups.size > 0) {
+                    badge.textContent = `Đã chọn ${answered.size}/${groups.size} câu`;
+                    badge.classList.remove('d-none');
+                } else {
+                    badge.classList.add('d-none');
+                }
+            };
+            examFormEl.addEventListener('change', refreshProgress);
+            const qBox = document.getElementById('takeAssignmentQuestions');
+            if (qBox && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(refreshProgress).observe(qBox, { childList: true });
+            }
+        }
+        loadStudentAssignments();
         } else if (tabId === 'tab-notifications') {
             loadStudentNotifications();
         }

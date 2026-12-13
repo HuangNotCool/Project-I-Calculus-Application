@@ -165,20 +165,20 @@
                         <h4 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-gears me-2"></i>Cấu Hình Sinh Đề</h4>
                     </div>
 
-                    <div class="card-body p-4">
-                        <ul class="nav nav-tabs nav-fill mb-4 border-bottom-0 gap-2" id="generatorTabs" role="tablist">
+                    <div class="card-body p-3 p-md-4">
+                        <ul class="nav nav-pills nav-fill mb-4 gap-2 segmented-tabs" id="generatorTabs" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link fw-bold py-3 rounded-4 border-0 bg-body-tertiary"
+                                <button class="nav-link fw-bold py-3"
                                     id="random-tab" data-bs-toggle="tab" data-bs-target="#randomMode" type="button"
                                     role="tab">
                                     <i class="fa-solid fa-shuffle me-2 text-primary"></i>Sinh Ngẫu Nhiên
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link active fw-bold py-3 rounded-4 border-0 bg-body-tertiary"
+                                <button class="nav-link active fw-bold py-3"
                                     id="custom-tab" data-bs-toggle="tab" data-bs-target="#customMode" type="button"
                                     role="tab">
-                                    <i class="fa-solid fa-code me-2" style="color: #ff6600;"></i>Sinh Tùy Chỉnh (Nhập Mã Gốc)
+                                    <i class="fa-solid fa-code me-2" style="color: #d97706;"></i>Sinh Tùy Chỉnh (Nhập Mã Gốc)
                                 </button>
                             </li>
                         </ul>
@@ -190,14 +190,14 @@
                                     <div class="mb-4">
                                         <label class="form-label fw-bold">Tiêu đề kỳ thi:</label>
                                         <input type="text"
-                                            class="form-control bg-body-tertiary border-0 py-2 px-3 rounded-3"
+                                            class="form-control register-input py-2 px-3"
                                             name="exam_title" placeholder="VD: Đề thi Giữa kỳ Giải tích 1 - K68..."
                                             required>
                                     </div>
-                                    <div class="row g-4 bg-body-tertiary p-4 rounded-4 border-0">
+                                    <div class="row g-4 bg-body-tertiary p-3 p-md-4 rounded-4 border">
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">1. Mức độ câu hỏi:</label>
-                                            <select class="form-select border-0 shadow-sm rounded-3 py-2"
+                                            <select class="form-select register-input py-2"
                                                 name="difficulty" id="randomDifficulty"
                                                 onchange="toggleRandomQuantityInputs()">
                                                 <option value="easy">Chỉ sinh mức Cơ bản</option>
@@ -208,53 +208,61 @@
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">Seed tái tạo đề:</label>
-                                            <input type="number" class="form-control border-0 shadow-sm rounded-3 py-2"
+                                            <input type="number" class="form-control register-input py-2"
                                                 name="seed" value="1" step="1" required>
                                             <div class="form-text">Cùng cấu hình và seed sẽ sinh lại đúng đề này.</div>
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">Số mã đề:</label>
-                                            <input type="number" class="form-control border-0 shadow-sm rounded-3 py-2"
+                                            <input type="number" class="form-control register-input py-2"
                                                 name="variant_count" value="1" min="1" max="20" required>
                                             <div class="form-text">Các mã giữ cùng cơ cấu và hạn chế câu trùng.</div>
                                         </div>
                                         <div class="col-12">
-                                            <label class="form-label fw-bold">2. Các dạng bài được phép xuất hiện:</label>
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                <label class="form-label fw-bold mb-0">2. Các dạng bài được phép xuất hiện:</label>
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                                        onclick="document.querySelectorAll('#randomExamForm input[name=topics]').forEach(el => el.checked = true)">Chọn tất cả</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                                        onclick="document.querySelectorAll('#randomExamForm input[name=topics]').forEach(el => el.checked = false)">Bỏ chọn</button>
+                                                </div>
+                                            </div>
                                             <div class="row g-2">
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="inverse_trig_domain" checked>
-                                                        <span class="fw-bold">Tập xác định</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="inverse_trig_domain" checked>
+                                                        <span class="fw-semibold">Tập xác định</span>
                                                     </label>
                                                 </div>
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="equivalent_infinitesimal" checked>
-                                                        <span class="fw-bold">Vô cùng bé tương đương</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="equivalent_infinitesimal" checked>
+                                                        <span class="fw-semibold">Vô cùng bé tương đương</span>
                                                     </label>
                                                 </div>
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="limit_zero" checked>
-                                                        <span class="fw-bold">Giới hạn tại 0</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="limit_zero" checked>
+                                                        <span class="fw-semibold">Giới hạn tại 0</span>
                                                     </label>
                                                 </div>
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="limit_infinity" checked>
-                                                        <span class="fw-bold">Giới hạn tại vô cùng</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="limit_infinity" checked>
+                                                        <span class="fw-semibold">Giới hạn tại vô cùng</span>
                                                     </label>
                                                 </div>
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="continuity_parameter" checked>
-                                                        <span class="fw-bold">Liên tục theo tham số</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="continuity_parameter" checked>
+                                                        <span class="fw-semibold">Liên tục theo tham số</span>
                                                     </label>
                                                 </div>
                                                 <div class="col-md-6 col-xl-4">
-                                                    <label class="form-check border rounded-3 bg-body p-3 h-100">
-                                                        <input class="form-check-input ms-0 me-2" type="checkbox" name="topics" value="discontinuity" checked>
-                                                        <span class="fw-bold">Phân loại gián đoạn</span>
+                                                    <label class="topic-pick-chip">
+                                                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="topics" value="discontinuity" checked>
+                                                        <span class="fw-semibold">Phân loại gián đoạn</span>
                                                     </label>
                                                 </div>
                                             </div>
@@ -495,22 +503,22 @@
                             </button>
                         </div>
                     </div>
-                    <div class="card-body p-4">
-                        <div class="row g-3 align-items-end mb-4">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="row g-3 align-items-end mb-4 p-3 rounded-4 border bg-body-tertiary">
                             <div class="col-lg-5">
-                                <label class="form-label fw-bold small text-muted">Tìm kiếm</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-body-tertiary border-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                    <input type="text" id="examBankSearchInput" class="form-control bg-body-tertiary border-0" placeholder="Tìm theo tên, chủ đề, ghi chú..." oninput="renderExamBankPageList()">
+                                <label class="form-label fw-bold small text-muted" for="examBankSearchInput">Tìm kiếm</label>
+                                <div class="input-group register-input-group">
+                                    <span class="input-group-text bg-transparent border-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                                    <input type="text" id="examBankSearchInput" class="form-control text-body" placeholder="Tìm theo tên, chủ đề, ghi chú..." oninput="renderExamBankPageList()">
                                 </div>
                             </div>
-                            <div class="col-md-3 col-lg-2">
-                                <label class="form-label fw-bold small text-muted">Tuần</label>
-                                <input type="number" min="1" id="examBankWeekFilter" class="form-control bg-body-tertiary border-0" placeholder="Tất cả" oninput="renderExamBankPageList()">
+                            <div class="col-md-4 col-lg-2">
+                                <label class="form-label fw-bold small text-muted" for="examBankWeekFilter">Tuần</label>
+                                <input type="number" min="1" id="examBankWeekFilter" class="form-control register-input" placeholder="Tất cả" oninput="renderExamBankPageList()">
                             </div>
-                            <div class="col-md-5">
-                                <label class="form-label fw-bold small text-muted">Chủ đề</label>
-                                <input type="text" id="examBankTopicFilter" class="form-control bg-body-tertiary border-0" placeholder="VD: Giới hạn, liên tục..." oninput="renderExamBankPageList()">
+                            <div class="col-md-8 col-lg-5">
+                                <label class="form-label fw-bold small text-muted" for="examBankTopicFilter">Chủ đề</label>
+                                <input type="text" id="examBankTopicFilter" class="form-control register-input" placeholder="VD: Giới hạn, liên tục..." oninput="renderExamBankPageList()">
                             </div>
                         </div>
                         <div id="examBankPageList" class="row g-4">

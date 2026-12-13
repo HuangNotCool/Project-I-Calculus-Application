@@ -1,53 +1,79 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 960px;">
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1"><i class="fa-solid fa-magnifying-glass text-primary me-2"></i>Kết quả tìm kiếm</h2>
-        <p class="text-muted mb-0">Kết quả chỉ bao gồm nội dung tài khoản của bạn được phép truy cập.</p>
+<div class="container py-4" style="max-width: 980px;">
+    <div class="dashboard-hero-navy p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="small fw-bold text-uppercase mb-1" style="color: #fde68a; letter-spacing: 0.04em;">
+                    <i class="fa-solid fa-magnifying-glass me-1"></i>Tìm kiếm nhanh
+                </div>
+                <h2 class="fw-bold mb-1 text-white">Kết quả tìm kiếm</h2>
+                <p class="mb-0 small" style="color: rgba(248,250,252,0.82);">Kết quả chỉ bao gồm nội dung tài khoản của bạn được phép truy cập.</p>
+            </div>
+            <a href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('teacher_dashboard') if current_user.role == 'teacher' else url_for('student_dashboard') }}"
+                class="btn btn-light rounded-pill fw-bold px-4 align-self-start align-self-md-center">
+                <i class="fa-solid fa-arrow-left me-2"></i>Trang chính
+            </a>
+        </div>
     </div>
 
-    <form method="GET" action="{{ url_for('global_search') }}" role="search" class="mb-4">
-        <div class="input-group input-group-lg shadow-sm">
-            <input class="form-control" type="search" name="q" value="{{ query }}" maxlength="100"
-                placeholder="Nhập ít nhất 2 ký tự" aria-label="Từ khóa tìm kiếm" autofocus>
-            <button class="btn btn-primary px-4" type="submit">
-                <i class="fa-solid fa-magnifying-glass me-2"></i>Tìm
-            </button>
-        </div>
-    </form>
+    <div class="admin-panel-card p-3 p-md-4 mb-4">
+        <form method="GET" action="{{ url_for('global_search') }}" role="search">
+            <div class="input-group register-input-group">
+                <span class="input-group-text bg-transparent border-0 text-muted ps-3">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input class="form-control form-control-lg" type="search" name="q" value="{{ query }}" maxlength="100"
+                    placeholder="Nhập ít nhất 2 ký tự (lớp học, bài tập, đề thi...)" aria-label="Từ khóa tìm kiếm" autofocus>
+                <button class="btn btn-register px-4 fw-bold" type="submit">
+                    <i class="fa-solid fa-magnifying-glass me-2"></i>Tìm
+                </button>
+            </div>
+        </form>
+    </div>
 
     {% if query|length < 2 %}
-    <div class="text-center text-muted py-5 border-top">
-        <i class="fa-solid fa-keyboard fs-2 mb-3"></i>
-        <div>Nhập ít nhất 2 ký tự để bắt đầu tìm kiếm.</div>
+    <div class="admin-panel-card text-center text-muted py-5 px-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3"
+            style="width: 64px; height: 64px;">
+            <i class="fa-solid fa-keyboard fs-3"></i>
+        </div>
+        <h5 class="fw-bold text-body mb-1">Nhập từ khóa để bắt đầu</h5>
+        <div class="small">Nhập ít nhất 2 ký tự để bắt đầu tìm kiếm.</div>
     </div>
     {% elif results %}
-    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
-        <span class="fw-semibold">Tìm thấy {{ results|length }} kết quả cho “{{ query }}”</span>
+    <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+        <span class="fw-bold">Tìm thấy <span class="text-primary">{{ results|length }}</span> kết quả cho “{{ query }}”</span>
     </div>
-    <div class="list-group list-group-flush shadow-sm bg-body rounded-2 overflow-hidden">
-        {% for result in results %}
-        <a href="{{ result.link }}" class="list-group-item list-group-item-action p-3 p-md-4">
-            <div class="d-flex gap-3 align-items-start">
-                <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary flex-shrink-0"
-                    style="width: 44px; height: 44px;">
-                    <i class="fa-solid {{ result.icon }}"></i>
+    <div class="admin-panel-card overflow-hidden">
+        <div class="list-group list-group-flush">
+            {% for result in results %}
+            <a href="{{ result.link }}" class="list-group-item list-group-item-action p-3 p-md-4 bg-transparent">
+                <div class="d-flex gap-3 align-items-start">
+                    <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary flex-shrink-0"
+                        style="width: 46px; height: 46px;">
+                        <i class="fa-solid {{ result.icon }} fs-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-grow-1">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill mb-1">{{ result.kind }}</span>
+                        <div class="fw-bold text-body text-break fs-6">{{ result.title }}</div>
+                        {% if result.description %}<div class="small text-muted text-break mt-1">{{ result.description }}</div>{% endif %}
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-muted mt-3"></i>
                 </div>
-                <div class="min-w-0 flex-grow-1">
-                    <div class="small text-primary fw-semibold">{{ result.kind }}</div>
-                    <div class="fw-bold text-body text-break">{{ result.title }}</div>
-                    {% if result.description %}<div class="small text-muted text-break mt-1">{{ result.description }}</div>{% endif %}
-                </div>
-                <i class="fa-solid fa-chevron-right text-muted mt-3"></i>
-            </div>
-        </a>
-        {% endfor %}
+            </a>
+            {% endfor %}
+        </div>
     </div>
     {% else %}
-    <div class="text-center text-muted py-5 border-top">
-        <i class="fa-regular fa-folder-open fs-2 mb-3"></i>
-        <div>Không tìm thấy nội dung phù hợp với “{{ query }}”.</div>
+    <div class="admin-panel-card text-center text-muted py-5 px-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary mb-3"
+            style="width: 64px; height: 64px;">
+            <i class="fa-regular fa-folder-open fs-3"></i>
+        </div>
+        <h5 class="fw-bold text-body mb-1">Không có kết quả</h5>
+        <div class="small">Không tìm thấy nội dung phù hợp với “{{ query }}”.</div>
     </div>
     {% endif %}
 </div>
