@@ -41,7 +41,7 @@ if sys.platform == 'win32':
         pass
 
 DEFAULT_BASE_URL = os.getenv('GIAITICH_URL', 'http://127.0.0.1:5000').rstrip('/')
-AZURE_DEFAULT_URL = 'http://giaitichhust.indonesiacentral.cloudapp.azure.com'
+AZURE_DEFAULT_URL = 'https://huangcalculus.me'
 DEFAULT_TEACHER_USER = os.getenv('SIMULATE_TEACHER_USER', 'bot_teacher')
 DEFAULT_TEACHER_PASS = os.getenv('SIMULATE_TEACHER_PASS', 'BotTeacher123!')
 DEFAULT_TEACHER_NAME = 'Giảng Viên Kiểm Thử Tự Động'

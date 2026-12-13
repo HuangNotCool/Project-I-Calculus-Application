@@ -14,12 +14,16 @@ from random_exam import (
 )
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_migrate import Migrate, upgrade, stamp
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import inspect, func, or_, text
 from sqlalchemy.exc import IntegrityError
 from functools import wraps
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import ast
+import ipaddress
+import operator
 import sys
 import sympy as sp
 from sympy.parsing.sympy_parser import (
@@ -112,6 +116,8 @@ app = Flask(
     static_folder=str(BASE_DIR / 'static'),
     instance_path=str(INSTANCE_DIR),
 )
+if os.getenv('TRUST_PROXY', '1') == '1':
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 class JSONLogFormatter(logging.Formatter):
     def format(self, record):
@@ -402,6 +408,262 @@ def is_latex_available():
     return bool(get_pdflatex_command())
 
 
+DANGEROUS_LATEX_PATTERNS = (
+    (re.compile(r'\\write\s*18(?![0-9])', re.IGNORECASE), r'\write18'),
+    (re.compile(r'\\immediate\s*\\write(?![a-zA-Z])', re.IGNORECASE), r'\immediate\write'),
+    (re.compile(r'\\(openin|openout|closein|closeout|newwrite|newread)(?![a-zA-Z])', re.IGNORECASE), 'TeX file I/O'),
+    (re.compile(r'\\(catcode|directlua|latelua|luaexec|ShellEscape|pdfshellescape)(?![a-zA-Z])', re.IGNORECASE), 'TeX escape macro'),
+    (re.compile(r'\\usepackage\s*(?:\[[^\]]*\])?\s*\{\s*shellesc\s*\}', re.IGNORECASE), 'shellesc package'),
+    (re.compile(r'\\(VerbatimInput|lstinputlisting)(?![a-zA-Z])', re.IGNORECASE), 'external file include'),
+    (re.compile(r'\\(input|include)\s*\{[^}]*(?:/|\\|\.\.)', re.IGNORECASE), 'path traversal include'),
+)
+
+SAFE_MATH_BINOPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+}
+SAFE_MATH_UNARYOPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+    ast.Not: operator.not_,
+}
+SAFE_MATH_COMPAREOPS = {
+    ast.Eq: operator.eq,
+    ast.NotEq: operator.ne,
+    ast.Lt: operator.lt,
+    ast.LtE: operator.le,
+    ast.Gt: operator.gt,
+    ast.GtE: operator.ge,
+}
+SAFE_SYMPY_METHODS = {
+    'doit', 'subs', 'simplify', 'expand', 'factor', 'evalf', 'limit',
+    'diff', 'integrate', 'apart', 'together', 'trigsimp', 'cancel',
+    'nsimplify', 'is_integer', 'is_number', 'has',
+}
+SAFE_SYMPY_MODULE_ATTRS = {
+    'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan',
+    'sinh', 'cosh', 'tanh', 'exp', 'log', 'ln', 'sqrt', 'Abs', 'abs',
+    'limit', 'integrate', 'diff', 'simplify', 'expand', 'factor',
+    'oo', 'pi', 'E', 'I', 'Rational', 'Integer', 'Float', 'Sum',
+    'Symbol', 'Eq', 'And', 'Or', 'Piecewise', 'Subs', 'Derivative',
+}
+
+
+def validate_tex_security(tex_content):
+    """Reject LaTeX payloads containing shell-escape or arbitrary file I/O primitives."""
+    if not isinstance(tex_content, str) or not tex_content.strip():
+        return 'Thiếu nội dung LaTeX hợp lệ để biên dịch.'
+    if len(tex_content) > 512_000:
+        return 'Nội dung LaTeX vượt quá giới hạn kích thước cho phép (512KB).'
+    for pattern, label in DANGEROUS_LATEX_PATTERNS:
+        if pattern.search(tex_content):
+            return f'Nội dung LaTeX chứa lệnh không được phép ({label}).'
+    return None
+
+
+def safe_eval_math_expr(expr_str, env_dict):
+    """Safely evaluate a math expression AST without calling Python eval()."""
+    if not isinstance(expr_str, str) or not expr_str.strip():
+        raise ValueError('Biểu thức toán học rỗng.')
+    if len(expr_str) > 500:
+        raise ValueError('Biểu thức toán học quá dài.')
+    if '__' in expr_str:
+        raise ValueError('Biểu thức chứa cú pháp không được phép.')
+
+    tree = ast.parse(expr_str.strip(), mode='eval')
+    if sum(1 for _ in ast.walk(tree)) > 140:
+        raise ValueError('Biểu thức quá phức tạp.')
+
+    def _eval(node):
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, (int, float, str, bool, type(None))):
+                return node.value
+            raise ValueError('Hằng số không được phép.')
+        if isinstance(node, ast.Name):
+            if node.id.startswith('_') or node.id not in env_dict:
+                raise ValueError(f'Biến hoặc hàm không được phép: {node.id}')
+            return env_dict[node.id]
+        if isinstance(node, ast.Tuple):
+            return tuple(_eval(elt) for elt in node.elts)
+        if isinstance(node, ast.List):
+            return [_eval(elt) for elt in node.elts]
+        if isinstance(node, ast.UnaryOp):
+            op_func = SAFE_MATH_UNARYOPS.get(type(node.op))
+            if op_func is None:
+                raise ValueError('Toán tử một ngôi không được phép.')
+            return op_func(_eval(node.operand))
+        if isinstance(node, ast.BinOp):
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Pow):
+                if isinstance(right, (int, float)) and abs(right) > 100:
+                    raise ValueError('Số mũ vượt quá giới hạn cho phép.')
+                return left ** right
+            op_func = SAFE_MATH_BINOPS.get(type(node.op))
+            if op_func is None:
+                raise ValueError('Toán tử nhị phân không được phép.')
+            return op_func(left, right)
+        if isinstance(node, ast.Compare):
+            left = _eval(node.left)
+            for op, comparator in zip(node.ops, node.comparators):
+                op_func = SAFE_MATH_COMPAREOPS.get(type(op))
+                if op_func is None:
+                    raise ValueError('Phép so sánh không được phép.')
+                right = _eval(comparator)
+                if not op_func(left, right):
+                    return False
+                left = right
+            return True
+        if isinstance(node, ast.BoolOp):
+            if isinstance(node.op, ast.And):
+                result = True
+                for value in node.values:
+                    result = _eval(value)
+                    if not result:
+                        return result
+                return result
+            if isinstance(node.op, ast.Or):
+                result = False
+                for value in node.values:
+                    result = _eval(value)
+                    if result:
+                        return result
+                return result
+            raise ValueError('Toán tử logic không được phép.')
+        if isinstance(node, ast.IfExp):
+            return _eval(node.body) if _eval(node.test) else _eval(node.orelse)
+        if isinstance(node, ast.Attribute):
+            if node.attr.startswith('_'):
+                raise ValueError('Thuộc tính không được phép.')
+            target = _eval(node.value)
+            if target is sp and node.attr in SAFE_SYMPY_MODULE_ATTRS:
+                return getattr(sp, node.attr)
+            if isinstance(target, (sp.Basic, float)) and node.attr in SAFE_SYMPY_METHODS:
+                return getattr(target, node.attr)
+            raise ValueError(f'Thuộc tính không được phép: {node.attr}')
+        if isinstance(node, ast.Call):
+            callee = _eval(node.func)
+            if not callable(callee):
+                raise ValueError('Đối tượng không thể gọi như hàm.')
+            args = [_eval(arg) for arg in node.args]
+            kwargs = {}
+            for kw in node.keywords:
+                if kw.arg is None or kw.arg.startswith('_'):
+                    raise ValueError('Tham số từ khóa không được phép.')
+                kwargs[kw.arg] = _eval(kw.value)
+            return callee(*args, **kwargs)
+        raise ValueError(f'Cú pháp không được phép: {type(node).__name__}')
+
+    return _eval(tree)
+
+
+def safe_parse_sympy_expr(expr_str, extra_symbols=None):
+    """Safely parse user-supplied math text into a SymPy expression without eval()."""
+    if not isinstance(expr_str, str) or not expr_str.strip():
+        raise ValueError('Biểu thức rỗng.')
+    cleaned = expr_str.strip()
+    if len(cleaned) > 250 or '__' in cleaned:
+        raise ValueError('Biểu thức không hợp lệ.')
+    x_sym = sp.Symbol('x')
+    local_dict = {
+        'x': x_sym,
+        'pi': sp.pi,
+        'e': sp.E,
+        'E': sp.E,
+        'oo': sp.oo,
+        'inf': sp.oo,
+        'sin': sp.sin,
+        'cos': sp.cos,
+        'tan': sp.tan,
+        'cot': sp.cot,
+        'asin': sp.asin,
+        'acos': sp.acos,
+        'atan': sp.atan,
+        'sinh': sp.sinh,
+        'cosh': sp.cosh,
+        'tanh': sp.tanh,
+        'sqrt': sp.sqrt,
+        'log': sp.log,
+        'ln': sp.log,
+        'exp': sp.exp,
+        'abs': sp.Abs,
+        'Abs': sp.Abs,
+    }
+    if extra_symbols:
+        local_dict.update(extra_symbols)
+    global_dict = {
+        'Integer': sp.Integer,
+        'Float': sp.Float,
+        'Rational': sp.Rational,
+        'Symbol': sp.Symbol,
+    }
+    transformations = standard_transformations + (
+        convert_xor,
+        implicit_multiplication_application,
+    )
+    expr = parse_expr(
+        cleaned,
+        local_dict=local_dict,
+        global_dict=global_dict,
+        transformations=transformations,
+        evaluate=True,
+    )
+    if not isinstance(expr, sp.Basic):
+        raise ValueError('Biểu thức không hợp lệ.')
+    return expr
+
+
+def get_client_ip():
+    """Resolve real client IP behind Cloudflare or reverse proxies."""
+    cf_ip = (request.headers.get('CF-Connecting-IP') or '').strip()
+    if cf_ip:
+        return cf_ip
+    forwarded = (request.headers.get('X-Forwarded-For') or '').strip()
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return (request.remote_addr or 'unknown').strip()
+
+
+def is_trusted_internal_request():
+    """Allow internal monitoring / loopback traffic while blocking public Cloudflare proxy hits."""
+    if request.headers.get('CF-Connecting-IP'):
+        return False
+    remote = (request.remote_addr or '').strip()
+    if not remote:
+        return False
+    allowlist_raw = os.getenv('MONITORING_ALLOWLIST_IPS', '70.153.72.17')
+    allowlist = {item.strip() for item in allowlist_raw.split(',') if item.strip()}
+    if remote in allowlist:
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(remote)
+    except ValueError:
+        return False
+    return ip_obj.is_loopback or ip_obj.is_private
+
+
+def has_valid_service_token(env_var_name, header_name=None):
+    expected = os.getenv(env_var_name, '').strip()
+    if not expected:
+        return False
+    auth_header = (request.headers.get('Authorization') or '').strip()
+    if auth_header.lower().startswith('bearer '):
+        candidate = auth_header[7:].strip()
+        if candidate and secrets.compare_digest(expected, candidate):
+            return True
+    if header_name:
+        candidate = (request.headers.get(header_name) or '').strip()
+        if candidate and secrets.compare_digest(expected, candidate):
+            return True
+    return False
+
+
 def security_error(message, status=403):
     if request.path.startswith('/api/'):
         return jsonify({'success': False, 'message': message}), status
@@ -421,11 +683,47 @@ def inject_security_context():
     return {'csrf_token': get_csrf_token}
 
 
+@app.after_request
+def apply_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    response.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
+    response.headers.setdefault(
+        'Content-Security-Policy',
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; "
+        "font-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'self'; "
+        "base-uri 'self'; "
+        "form-action 'self'; "
+        "object-src 'none'"
+    )
+    if request.is_secure or request.headers.get('X-Forwarded-Proto', '').lower() == 'https':
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    return response
+
+
 @app.before_request
 def enforce_request_security():
     g.request_started_at = time.monotonic()
 
+    if request.path == '/metrics':
+        if not (has_valid_service_token('METRICS_TOKEN', 'X-Metrics-Token') or is_trusted_internal_request()):
+            return security_error('Không có quyền truy cập endpoint giám sát.', 403)
+        return None
+
     if request.path.startswith('/api/alerts/'):
+        alert_token_configured = bool(os.getenv('ALERT_WEBHOOK_TOKEN', '').strip())
+        if alert_token_configured:
+            if not has_valid_service_token('ALERT_WEBHOOK_TOKEN', 'X-Alert-Token'):
+                return security_error('Token webhook cảnh báo không hợp lệ.', 403)
+        elif not is_trusted_internal_request():
+            return security_error('Không có quyền gửi webhook cảnh báo.', 403)
         return None
 
     if request.method in {'POST', 'PUT', 'PATCH', 'DELETE'}:
@@ -468,7 +766,7 @@ def rate_limit(limit, window_seconds, key_prefix):
         def wrapper(*args, **kwargs):
             if request.method == 'GET':
                 return func(*args, **kwargs)
-            identity = str(current_user.id) if current_user.is_authenticated else request.remote_addr or 'unknown'
+            identity = str(current_user.id) if current_user.is_authenticated else get_client_ip()
             if key_prefix in {'login', 'register'}:
                 identity = f'{identity}:{str(request.form.get("username") or "").strip().lower()}'
             key = f'{key_prefix}:{identity}'
@@ -929,7 +1227,7 @@ def parse_advanced_template(template_text):
                 try:
                     # Bổ sung AutoMath vào môi trường tính toán
                     safe_dict = {
-                        'sp': sp, 'sin': sp.sin, 'cos': sp.cos, 'tan': sp.tan, 
+                        'sp': sp, 'sin': sp.sin, 'cos': sp.cos, 'tan': sp.tan,
                         'asin': sp.asin, 'acos': sp.acos, 'atan': sp.atan,
                         'arcsin': sp.asin, 'arccos': sp.acos, 'arctan': sp.atan,
                         'exp': sp.exp, 'log': sp.log, 'ln': sp.ln, 'sqrt': sp.sqrt,
@@ -937,11 +1235,12 @@ def parse_advanced_template(template_text):
                         'diff': sp.diff, 'simplify': sp.simplify, 'oo': sp.oo, 'inf': sp.oo,
                         'Rational': sp.Rational, 'Sum': sp.Sum, 'Symbol': sp.Symbol,
                         'Eq': sp.Eq, 'And': sp.And, 'Piecewise': sp.Piecewise,
-                        'Subs': sp.Subs, 'Derivative': sp.Derivative, 'x': sp.Symbol('x'), 
+                        'Subs': sp.Subs, 'Derivative': sp.Derivative, 'x': sp.Symbol('x'),
                         'k': sp.Symbol('k'), 'n': sp.Symbol('n'), 'p': sp.Symbol('p'), 'pi': sp.pi,
+                        'abs': abs, 'int': int, 'float': float,
                         'AutoMath': custom_automath
                     }
-                    result = eval(expr, {"__builtins__": {'abs': abs, 'int': int, 'float': float}}, safe_dict)
+                    result = safe_eval_math_expr(expr, safe_dict)
                     
                     # Chặn lỗi hiển thị khi trả về chuỗi của AutoMath
                     if isinstance(result, str) and ('\\Dung' in result or '\\Sai' in result):
@@ -4512,11 +4811,14 @@ def compile_tex_via_worker(worker_url, tex_content, timeout_seconds=60):
     app.logger.info(f'Gui yeu cau bien dich PDF sang latex-worker ({worker_url})...')
     compile_start = time.monotonic()
     try:
-        resp = http_requests.post(
-            f'{worker_url}/compile',
-            json={'tex_content': tex_content, 'timeout_seconds': timeout_seconds},
-            timeout=timeout_seconds + 5,
-        )
+        worker_token = os.getenv('LATEX_WORKER_TOKEN', '').strip()
+        post_kwargs = {
+            'json': {'tex_content': tex_content, 'timeout_seconds': timeout_seconds},
+            'timeout': int(timeout_seconds) + 5,
+        }
+        if worker_token:
+            post_kwargs['headers'] = {'X-Worker-Token': worker_token}
+        resp = http_requests.post(f'{worker_url}/compile', **post_kwargs)  # nosec B113
     except http_requests.Timeout:
         app.logger.error(f'latex-worker timeout sau {timeout_seconds}s')
         if PDF_COMPILATIONS_TOTAL:
@@ -4549,6 +4851,11 @@ def compile_tex_via_worker(worker_url, tex_content, timeout_seconds=60):
 
 
 def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
+    security_issue = validate_tex_security(tex_content)
+    if security_issue:
+        app.logger.warning(f'Tu choi bien dich LaTeX khong an toan: {security_issue}')
+        return None, security_issue
+
     worker_url = get_latex_worker_url()
     if worker_url:
         return compile_tex_via_worker(worker_url, tex_content, timeout_seconds)
@@ -4573,7 +4880,7 @@ def compile_tex_pdf_bytes(tex_content, timeout_seconds=60):
             process = None
             for _ in range(2):
                 process = run_pdflatex_command(
-                    [pdflatex_command, '-interaction=nonstopmode', '-halt-on-error', 'exam.tex'],
+                    [pdflatex_command, '-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', 'exam.tex'],
                     cwd=tempdir,
                     timeout=timeout_seconds,
                 )
@@ -4654,7 +4961,7 @@ def download_pdf():
                 flash('Không tìm thấy pdflatex. Hãy cài MiKTeX hoặc cấu hình LATEX_ENGINE trong file .env.', 'danger')
                 return redirect(url_for('teacher_dashboard'))
             process = run_pdflatex_command(
-                [pdflatex_command, '-interaction=nonstopmode', 'exam.tex'],
+                [pdflatex_command, '-no-shell-escape', '-interaction=nonstopmode', 'exam.tex'],
                 cwd=tempdir,
             )
             
@@ -4692,8 +4999,8 @@ def custom_exam_add():
     if limit_val_str.lower() == 'oo': val = sp.oo
     elif limit_val_str.lower() == '-oo': val = -sp.oo
     else:
-        try: val = sp.sympify(limit_val_str)
-        except: val = 0
+        try: val = safe_parse_sympy_expr(limit_val_str)
+        except Exception: val = 0
             
     is_random = request.form.get('is_random') == 'true'
     if is_random:
@@ -4703,7 +5010,7 @@ def custom_exam_add():
             a = int(request.form.get('a', 1))
             b = int(request.form.get('b', 1))
             c = int(request.form.get('c', 1))
-        except:
+        except Exception:
             a, b, c = 1, 1, 1
             
     try:
@@ -4716,7 +5023,7 @@ def custom_exam_add():
             val = 0 
         else: 
             custom_expr = request.form.get('custom_expr', 'x')
-            expr = sp.sympify(custom_expr)
+            expr = safe_parse_sympy_expr(custom_expr)
             
         ans = sp.limit(expr, x, val)
         val_tex = sp.latex(val)
@@ -5442,7 +5749,7 @@ def send_pdf_download(tex_content, filename):
                 flash('Không tìm thấy pdflatex. Hãy cài MiKTeX hoặc cấu hình LATEX_ENGINE trong file .env.', 'danger')
                 return redirect(url_for('teacher_dashboard'))
             process = run_pdflatex_command(
-                [pdflatex_command, '-interaction=nonstopmode', 'exam.tex'],
+                [pdflatex_command, '-no-shell-escape', '-interaction=nonstopmode', 'exam.tex'],
                 cwd=tempdir,
             )
             if process.returncode != 0:

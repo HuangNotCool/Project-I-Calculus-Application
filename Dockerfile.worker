@@ -14,7 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.worker.txt .
-RUN pip install --no-cache-dir -r requirements.worker.txt
+RUN pip install --no-cache-dir --upgrade pip setuptools && \
+    pip install --no-cache-dir -r requirements.worker.txt
 
 # Chạy worker với quyền hạn tối thiểu (Non-root user)
 RUN useradd -m -u 1000 appuser && \

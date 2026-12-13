@@ -1,6 +1,9 @@
+import ipaddress
 import json
 import logging
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -14,7 +17,49 @@ from prometheus_client import Counter, Histogram
 from prometheus_flask_exporter import PrometheusMetrics
 
 BASE_DIR = Path(__file__).resolve().parent
-WORKER_VERSION = '1.0.0'
+WORKER_VERSION = '1.1.0'
+
+DANGEROUS_LATEX_PATTERNS = (
+    (re.compile(r'\\write\s*18(?![0-9])', re.IGNORECASE), r'\write18'),
+    (re.compile(r'\\immediate\s*\\write(?![a-zA-Z])', re.IGNORECASE), r'\immediate\write'),
+    (re.compile(r'\\(openin|openout|closein|closeout|newwrite|newread)(?![a-zA-Z])', re.IGNORECASE), 'TeX file I/O'),
+    (re.compile(r'\\(catcode|directlua|latelua|luaexec|ShellEscape|pdfshellescape)(?![a-zA-Z])', re.IGNORECASE), 'TeX escape macro'),
+    (re.compile(r'\\usepackage\s*(?:\[[^\]]*\])?\s*\{\s*shellesc\s*\}', re.IGNORECASE), 'shellesc package'),
+    (re.compile(r'\\(VerbatimInput|lstinputlisting)(?![a-zA-Z])', re.IGNORECASE), 'external file include'),
+    (re.compile(r'\\(input|include)\s*\{[^}]*(?:/|\\|\.\.)', re.IGNORECASE), 'path traversal include'),
+)
+
+
+def validate_tex_security(tex_content):
+    """Reject LaTeX payloads containing shell-escape or arbitrary file I/O primitives."""
+    if not isinstance(tex_content, str) or not tex_content.strip():
+        return 'Thiếu nội dung LaTeX hợp lệ để biên dịch.'
+    if len(tex_content) > 512_000:
+        return 'Nội dung LaTeX vượt quá giới hạn kích thước cho phép (512KB).'
+    for pattern, label in DANGEROUS_LATEX_PATTERNS:
+        if pattern.search(tex_content):
+            return f'Nội dung LaTeX chứa lệnh không được phép ({label}).'
+    return None
+
+
+def is_authorized_compile_request():
+    """Allow /compile only with valid worker token or from internal/loopback network."""
+    configured_token = os.getenv('LATEX_WORKER_TOKEN', '').strip()
+    if configured_token:
+        supplied = (request.headers.get('X-Worker-Token') or '').strip()
+        return bool(supplied) and secrets.compare_digest(configured_token, supplied)
+
+    if request.headers.get('CF-Connecting-IP'):
+        return False
+
+    remote = (request.remote_addr or '').strip()
+    if not remote:
+        return False
+    try:
+        ip_obj = ipaddress.ip_address(remote)
+    except ValueError:
+        return False
+    return ip_obj.is_loopback or ip_obj.is_private
 
 
 class JSONLogFormatter(logging.Formatter):
@@ -80,6 +125,12 @@ def get_pdflatex_command():
 
 def compile_pdf_locally(tex_content, timeout_seconds=60):
     """Compile LaTeX source into PDF bytes inside an isolated temp directory."""
+    security_issue = validate_tex_security(tex_content)
+    if security_issue:
+        app.logger.warning(f'Worker tu choi payload LaTeX khong an toan: {security_issue}')
+        WORKER_COMPILATIONS_TOTAL.labels(status='blocked').inc()
+        return None, security_issue, 400
+
     pdflatex_command = get_pdflatex_command()
     if not pdflatex_command:
         return None, 'Không tìm thấy pdflatex trong worker.', 503
@@ -100,7 +151,13 @@ def compile_pdf_locally(tex_content, timeout_seconds=60):
             process = None
             for _ in range(2):
                 process = subprocess.run(
-                    [pdflatex_command, '-interaction=nonstopmode', '-halt-on-error', 'exam.tex'],
+                    [
+                        pdflatex_command,
+                        '-no-shell-escape',
+                        '-interaction=nonstopmode',
+                        '-halt-on-error',
+                        'exam.tex',
+                    ],
                     cwd=tempdir,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
@@ -160,10 +217,15 @@ def health_ready():
 
 @app.route('/compile', methods=['POST'])
 def compile_endpoint():
+    if not is_authorized_compile_request():
+        app.logger.warning(f'Tu choi yeu cau /compile trai phep tu {request.remote_addr}')
+        return jsonify({'error': 'Không có quyền truy cập dịch vụ biên dịch LaTeX.'}), 403
+
     payload = request.get_json(silent=True) or {}
     tex_content = payload.get('tex_content')
-    if not isinstance(tex_content, str) or not tex_content.strip():
-        return jsonify({'error': 'Thiếu nội dung LaTeX hợp lệ để biên dịch.'}), 400
+    security_issue = validate_tex_security(tex_content)
+    if security_issue:
+        return jsonify({'error': security_issue}), 400
 
     try:
         timeout_seconds = max(5, min(int(payload.get('timeout_seconds', 60)), 180))
@@ -179,7 +241,7 @@ def compile_endpoint():
 
 if __name__ == '__main__':
     app.run(
-        host=os.getenv('WORKER_HOST', '0.0.0.0'),
+        host=os.getenv('WORKER_HOST', '127.0.0.1'),
         port=int(os.getenv('WORKER_PORT', '5001')),
         debug=os.getenv('FLASK_DEBUG', '0') == '1',
     )

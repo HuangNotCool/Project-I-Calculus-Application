@@ -66,6 +66,9 @@ services:
       - APP_HOST=0.0.0.0
       - APP_PORT=5000
       - FLASK_DEBUG=0
+      - COOKIE_SECURE=${COOKIE_SECURE:-1}
+      - TRUST_PROXY=1
+      - MONITORING_ALLOWLIST_IPS=${MONITORING_ALLOWLIST_IPS:-70.153.72.17}
       - LOG_FORMAT=json
       - GIAITICH_EXPORT_DIR=/app/exports
       - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-giaitich}:${POSTGRES_PASSWORD:-giaitich_pass}@postgres:5432/${POSTGRES_DB:-giaitich_db}
