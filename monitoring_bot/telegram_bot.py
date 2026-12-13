@@ -1,9 +1,13 @@
 """
-GiaiTich HUST — Interactive SRE ChatOps Telegram Bot
-----------------------------------------------------
-Chạy nhẹ bằng thư viện chuẩn Python (không cần pip package ngoài, ~20MB RAM)
-trên Azure VM 2 (Monitoring VM), kết nối trực tiếp Prometheus, Alertmanager, Loki
-và kiểm tra sức khỏe công khai của https://huangcalculus.me.
+GiaiTich HUST — Interactive SRE ChatOps Telegram Bot (Private RBAC Edition)
+---------------------------------------------------------------------------
+Chạy nhẹ bằng thư viện chuẩn Python (~18MB RAM) trên Azure VM 2 (Monitoring VM):
+- Private Menu Scope: Xóa menu mặc định với người lạ, chỉ gắn Menu 3 gạch riêng
+  cho Admin và các tài khoản được Admin cấp phép.
+- Phân quyền RBAC: Chỉ Admin mới được cấu hình /report, /quiet và quản lý
+  người dùng (/users, /allow, /revoke).
+- Cảnh báo xâm nhập + Duyệt 1 chạm: Khi người lạ nhắn tin, bot chặn truy cập
+  và báo ngay về Admin kèm nút [Cấp phép] / [Từ chối].
 """
 
 from datetime import datetime, timedelta, timezone
@@ -45,22 +49,32 @@ TOKEN_FILE = Path(os.getenv('TELEGRAM_BOT_TOKEN_FILE', '/run/secrets/telegram_bo
 STATE_FILE = Path(os.getenv('BOT_STATE_FILE', '/app/state/bot_state.json'))
 DEFAULT_REPORT_MINUTES = int(os.getenv('DEFAULT_REPORT_MINUTES', '30'))
 APP_TIMEZONE = os.getenv('TZ', 'Asia/Ho_Chi_Minh')
+INTRUSION_ALERT_COOLDOWN_SECONDS = 300
 
-BOT_COMMANDS = [
+USER_BOT_COMMANDS = [
     {'command': 'status', 'description': 'Tổng quan trạng thái server & hiệu năng Web'},
     {'command': 'alert', 'description': 'Xem cảnh báo sự cố đang kích hoạt'},
     {'command': 'metrics', 'description': 'Chỉ số nghiệp vụ SymPy, LaTeX & Top API'},
     {'command': 'health', 'description': 'Kiểm tra trực tiếp huangcalculus.me/ready'},
     {'command': 'logs', 'description': 'Xem nhanh log lỗi/cảnh báo từ Loki'},
-    {'command': 'report', 'description': 'Cài báo cáo định kỳ (/report 30 hoặc off)'},
-    {'command': 'quiet', 'description': 'Giờ yên tĩnh ban đêm (/quiet 23-07 hoặc off)'},
     {'command': 'links', 'description': 'Mở nhanh Web App, Grafana & CI/CD'},
-    {'command': 'help', 'description': 'Hướng dẫn tất cả câu lệnh'},
+    {'command': 'help', 'description': 'Hướng dẫn các câu lệnh'},
 ]
 
+ADMIN_EXTRA_COMMANDS = [
+    {'command': 'report', 'description': '[Admin] Cài báo cáo định kỳ (/report 30 | off)'},
+    {'command': 'quiet', 'description': '[Admin] Giờ yên tĩnh ban đêm (/quiet 23-07 | off)'},
+    {'command': 'users', 'description': '[Admin] Danh sách người được cấp phép'},
+    {'command': 'allow', 'description': '[Admin] Cấp quyền truy cập (/allow <chat_id>)'},
+    {'command': 'revoke', 'description': '[Admin] Thu hồi quyền (/revoke <chat_id>)'},
+]
 
-def get_authorized_chat_ids():
-    raw = os.getenv('AUTHORIZED_CHAT_IDS', '8592813873')
+ADMIN_BOT_COMMANDS = USER_BOT_COMMANDS[:-1] + ADMIN_EXTRA_COMMANDS + [USER_BOT_COMMANDS[-1]]
+BOT_COMMANDS = ADMIN_BOT_COMMANDS
+
+
+def get_admin_chat_ids():
+    raw = os.getenv('ADMIN_CHAT_IDS') or os.getenv('AUTHORIZED_CHAT_IDS', '8592813873')
     ids = set()
     for part in raw.split(','):
         part = part.strip()
@@ -93,6 +107,7 @@ def load_state(state_path=None):
         'report_interval_minutes': DEFAULT_REPORT_MINUTES,
         'quiet_start': None,
         'quiet_end': None,
+        'allowed_users': {},
     }
     try:
         if target.is_file():
@@ -101,6 +116,8 @@ def load_state(state_path=None):
                 default_state.update(data)
     except Exception as exc:
         logger.warning('Khong doc duoc file trang thai bot: %s', exc)
+    if not isinstance(default_state.get('allowed_users'), dict):
+        default_state['allowed_users'] = {}
     return default_state
 
 
@@ -126,7 +143,7 @@ def is_in_quiet_hours(hour, quiet_start, quiet_end):
 
 def http_json(url, payload=None, timeout=10):
     data = None
-    headers = {'User-Agent': 'GiaiTich-ChatOps-Bot/1.0'}
+    headers = {'User-Agent': 'GiaiTich-ChatOps-Bot/1.1'}
     if payload is not None:
         data = json.dumps(payload).encode('utf-8')
         headers['Content-Type'] = 'application/json'
@@ -245,28 +262,25 @@ def format_status_message(snap, state, is_scheduled=False):
     )
 
 
-def build_main_keyboard(state):
-    interval = state.get('report_interval_minutes', 0)
-    toggle_label = '🔕 Tắt báo định kỳ' if interval and interval > 0 else '🔔 Bật báo 30 phút'
-    return {
-        'inline_keyboard': [
-            [
-                {'text': '🔄 Làm mới', 'callback_data': 'cb:status'},
-                {'text': '🚨 Cảnh báo', 'callback_data': 'cb:alert'},
-                {'text': '📊 Nghiệp vụ', 'callback_data': 'cb:metrics'},
-            ],
-            [
-                {'text': '🩺 Health', 'callback_data': 'cb:health'},
-                {'text': '📝 Log lỗi', 'callback_data': 'cb:logs'},
-                {'text': toggle_label, 'callback_data': 'cb:toggle_report'},
-            ],
-        ]
-    }
+def build_main_keyboard(state, is_admin=True):
+    row1 = [
+        {'text': '🔄 Làm mới', 'callback_data': 'cb:status'},
+        {'text': '🚨 Cảnh báo', 'callback_data': 'cb:alert'},
+        {'text': '📊 Nghiệp vụ', 'callback_data': 'cb:metrics'},
+    ]
+    row2 = [
+        {'text': '🩺 Health', 'callback_data': 'cb:health'},
+        {'text': '📝 Log lỗi', 'callback_data': 'cb:logs'},
+    ]
+    if is_admin:
+        interval = state.get('report_interval_minutes', 0)
+        toggle_label = '🔕 Tắt báo định kỳ' if interval and interval > 0 else '🔔 Bật báo 30 phút'
+        row2.append({'text': toggle_label, 'callback_data': 'cb:toggle_report'})
+    return {'inline_keyboard': [row1, row2]}
 
 
 def format_alerts_message():
     ts = now_local().strftime('%H:%M:%S %d/%m/%Y')
-    firing = []
     try:
         _, body = http_json(f'{PROMETHEUS_URL}/api/v1/alerts', timeout=6)
         alerts = body.get('data', {}).get('alerts', [])
@@ -315,7 +329,7 @@ def format_metrics_message():
         f'• Yêu cầu xuất PDF (Web): <b>{pdfs_app}</b>',
         f'• Biên dịch PDF (Worker): <b>{pdfs_worker}</b>',
         f'• Bài thi sinh viên nộp: <b>{subs}</b>\n',
-        f'⚡ <b>Tốc độ xử lý (P95 — 15 phút)</b>',
+        '⚡ <b>Tốc độ xử lý (P95 — 15 phút)</b>',
         f'• Sinh đề SymPy: <b>{format_latency_ms(sympy_p95)}</b>',
         f'• Biên dịch PDF LaTeX: <b>{format_latency_ms(pdf_p95)}</b>',
     ]
@@ -429,24 +443,51 @@ def format_links_message():
     )
 
 
-def format_help_message(state):
-    interval = state.get('report_interval_minutes', 0)
-    report_str = f'mỗi {interval} phút' if interval and interval > 0 else 'đang tắt'
-    q_start, q_end = state.get('quiet_start'), state.get('quiet_end')
-    quiet_str = f'{q_start:02d}h–{q_end:02d}h' if q_start is not None and q_end is not None else 'đang tắt'
-    return (
-        '🤖 <b>GIẢI TÍCH HUST — CHATOPS SRE BOT</b>\n\n'
-        '<b>Danh sách câu lệnh (có sẵn trong Menu 3 gạch /):</b>\n'
-        '• /status — Tổng quan server, SLO, CPU/RAM/Ổ đĩa, P95\n'
-        '• /alert — Xem danh sách cảnh báo đang kích hoạt\n'
-        '• /metrics — Số đề SymPy, PDF Worker, bài nộp & Top API\n'
-        '• /health — Kiểm tra trực tiếp <code>huangcalculus.me/ready</code>\n'
-        '• /logs — Xem log lỗi/bảo mật (<code>/logs all</code> xem tất cả)\n'
-        '• /report <code>[phút|off]</code> — Đổi chu kỳ báo cáo tự động (VD: <code>/report 30</code>, <code>/report off</code>)\n'
-        '• /quiet <code>[HH-HH|off]</code> — Giờ yên tĩnh ban đêm (VD: <code>/quiet 23-07</code>, <code>/quiet off</code>)\n'
-        '• /links — Mở nhanh Web App, 3 Dashboard Grafana & CI/CD\n\n'
-        f'⚙️ <b>Cài đặt hiện tại:</b> Báo cáo định kỳ <b>{report_str}</b> · Yên tĩnh <b>{quiet_str}</b>'
-    )
+def format_users_message(admin_ids, state):
+    allowed = state.get('allowed_users', {})
+    lines = ['🔐 <b>DANH SÁCH QUYỀN TRUY CẬP BOT</b>\n', '<b>Admin (Toàn quyền):</b>']
+    for aid in sorted(admin_ids):
+        lines.append(f'• <code>{aid}</code> (Quản trị viên)')
+    lines.append('\n<b>Người dùng được cấp phép (Xem giám sát):</b>')
+    if not allowed:
+        lines.append('• <i>Chưa cấp phép cho ai ngoài Admin.</i>')
+    else:
+        for uid_str, info in sorted(allowed.items()):
+            name = html.escape(str(info.get('name') or 'Không rõ tên'))
+            uname = info.get('username')
+            uname_str = f' (@{html.escape(str(uname))})' if uname else ''
+            added = html.escape(str(info.get('added_at') or ''))
+            lines.append(f'• <code>{html.escape(uid_str)}</code> — {name}{uname_str} <i>{added}</i>')
+    lines.append('\n<i>Dùng <code>/allow &lt;chat_id&gt;</code> để thêm hoặc <code>/revoke &lt;chat_id&gt;</code> để thu hồi.</i>')
+    return '\n'.join(lines)
+
+
+def format_help_message(state, is_admin=True):
+    lines = [
+        '🤖 <b>GIẢI TÍCH HUST — CHATOPS SRE BOT</b>\n',
+        '<b>Lệnh giám sát:</b>',
+        '• /status — Tổng quan server, SLO, CPU/RAM/Ổ đĩa, P95',
+        '• /alert — Xem danh sách cảnh báo đang kích hoạt',
+        '• /metrics — Số đề SymPy, PDF Worker, bài nộp & Top API',
+        '• /health — Kiểm tra trực tiếp <code>huangcalculus.me/ready</code>',
+        '• /logs — Xem log lỗi/bảo mật (<code>/logs all</code> xem tất cả)',
+        '• /links — Mở nhanh Web App, 3 Dashboard Grafana & CI/CD',
+    ]
+    if is_admin:
+        interval = state.get('report_interval_minutes', 0)
+        report_str = f'mỗi {interval} phút' if interval and interval > 0 else 'đang tắt'
+        q_start, q_end = state.get('quiet_start'), state.get('quiet_end')
+        quiet_str = f'{q_start:02d}h–{q_end:02d}h' if q_start is not None and q_end is not None else 'đang tắt'
+        lines.extend([
+            '\n<b>Lệnh quản trị (chỉ Admin):</b>',
+            '• /report <code>[phút|off]</code> — Đổi chu kỳ báo cáo tự động',
+            '• /quiet <code>[HH-HH|off]</code> — Giờ yên tĩnh ban đêm',
+            '• /users — Xem danh sách tài khoản được cấp phép',
+            '• /allow <code>&lt;chat_id&gt;</code> — Cấp quyền truy cập & mở Menu',
+            '• /revoke <code>&lt;chat_id&gt;</code> — Thu hồi quyền & ẩn Menu',
+            f'\n⚙️ <b>Cài đặt:</b> Báo cáo <b>{report_str}</b> · Yên tĩnh <b>{quiet_str}</b> · Quyền mở rộng: <b>{len(state.get("allowed_users", {}))}</b> người',
+        ])
+    return '\n'.join(lines)
 
 
 def handle_report_command(arg_text, state, state_path=None):
@@ -456,7 +497,7 @@ def handle_report_command(arg_text, state, state_path=None):
         status = f'đang bật (<b>mỗi {cur} phút</b>)' if cur > 0 else '<b>đang tắt</b>'
         return (
             f'⏰ Báo cáo định kỳ hiện tại: {status}.\n'
-            'Dùng <code>/report 30</code> để gửi mỗi 30 phút (hỗ trợ 5–1440 phút), hoặc <code>/report off</code> để tắt.'
+            'Dùng <code>/report 30</code> để gửi mỗi 30 phút (5–1440 phút), hoặc <code>/report off</code> để tắt.'
         )
     if arg in {'off', 'tat', '0', 'stop'}:
         state['report_interval_minutes'] = 0
@@ -503,28 +544,91 @@ def handle_quiet_command(arg_text, state, state_path=None):
 
 
 class TelegramChatOpsBot:
-    def __init__(self, token, authorized_chat_ids, state_path=None):
+    def __init__(self, token, admin_chat_ids, state_path=None):
         self.token = token
         self.api_base = f'https://api.telegram.org/bot{token}'
-        self.authorized_chat_ids = set(authorized_chat_ids)
+        self.admin_chat_ids = set(admin_chat_ids)
         self.state_path = state_path or STATE_FILE
         self.state = load_state(self.state_path)
         self.state_lock = threading.Lock()
         self.last_report_monotonic = time.monotonic()
+        self.intrusion_cooldowns = {}
+        self.pending_strangers = {}
+
+    def is_admin(self, chat_id):
+        return chat_id in self.admin_chat_ids
+
+    def is_authorized(self, chat_id):
+        if chat_id in self.admin_chat_ids:
+            return True
+        with self.state_lock:
+            return str(chat_id) in self.state.get('allowed_users', {})
 
     def api_call(self, method, payload=None, timeout=15):
         _, body = http_json(f'{self.api_base}/{method}', payload=payload, timeout=timeout)
         return body
 
-    def register_menu_commands(self):
+    def set_chat_menu(self, chat_id, is_admin=False):
+        commands = ADMIN_BOT_COMMANDS if is_admin else USER_BOT_COMMANDS
         try:
-            res = self.api_call('setMyCommands', {'commands': BOT_COMMANDS})
-            if res.get('ok'):
-                logger.info('Da dang ky %d cau lenh len Menu 3 gach Telegram.', len(BOT_COMMANDS))
-            else:
-                logger.warning('setMyCommands tra ve loi: %s', res)
+            res = self.api_call('setMyCommands', {
+                'commands': commands,
+                'scope': {'type': 'chat', 'chat_id': int(chat_id)},
+            })
+            if not res.get('ok'):
+                logger.warning('setMyCommands (chat %s) loi: %s', chat_id, res)
         except Exception as exc:
-            logger.error('Khong the goi setMyCommands: %s', exc)
+            logger.warning('Khong the gan menu cho chat %s: %s', chat_id, exc)
+
+    def delete_chat_menu(self, chat_id):
+        try:
+            self.api_call('deleteMyCommands', {
+                'scope': {'type': 'chat', 'chat_id': int(chat_id)},
+            })
+        except Exception as exc:
+            logger.warning('Khong the xoa menu cho chat %s: %s', chat_id, exc)
+
+    def register_private_menus(self):
+        """Clear global default menu so strangers see nothing; assign menus only to authorized chats."""
+        try:
+            self.api_call('deleteMyCommands', {'scope': {'type': 'default'}})
+            self.api_call('deleteMyCommands', {'scope': {'type': 'all_private_chats'}})
+            self.api_call('deleteMyCommands', {'scope': {'type': 'all_group_chats'}})
+        except Exception as exc:
+            logger.warning('Khong the xoa menu mac dinh: %s', exc)
+
+        for admin_id in self.admin_chat_ids:
+            self.set_chat_menu(admin_id, is_admin=True)
+        with self.state_lock:
+            allowed_keys = list(self.state.get('allowed_users', {}).keys())
+        for uid_str in allowed_keys:
+            if uid_str.lstrip('-').isdigit():
+                self.set_chat_menu(int(uid_str), is_admin=False)
+        logger.info(
+            'Da bat Private Menu Scope: an menu toan cuc, gan menu cho %d admin & %d nguoi dung.',
+            len(self.admin_chat_ids),
+            len(allowed_keys),
+        )
+
+    def grant_user_access(self, target_chat_id, name='', username=''):
+        uid_str = str(target_chat_id)
+        with self.state_lock:
+            self.state.setdefault('allowed_users', {})[uid_str] = {
+                'name': name or 'Người dùng được cấp phép',
+                'username': username or '',
+                'added_at': now_local().strftime('%d/%m %H:%M'),
+            }
+            save_state(self.state, self.state_path)
+        self.set_chat_menu(target_chat_id, is_admin=False)
+
+    def revoke_user_access(self, target_chat_id):
+        uid_str = str(target_chat_id)
+        with self.state_lock:
+            removed = self.state.get('allowed_users', {}).pop(uid_str, None)
+            if removed is not None:
+                save_state(self.state, self.state_path)
+        self.delete_chat_menu(target_chat_id)
+        return removed is not None
 
     def send_message(self, chat_id, text, reply_markup=None):
         payload = {
@@ -555,7 +659,7 @@ class TelegramChatOpsBot:
             return self.api_call('editMessageText', payload)
         except urllib.error.HTTPError as exc:
             if exc.code == 400:
-                return None  # Usually "message is not modified"
+                return None
             logger.error('Loi HTTP editMessageText: %s', exc)
             return None
         except Exception as exc:
@@ -568,6 +672,44 @@ class TelegramChatOpsBot:
         except Exception:
             pass
 
+    def handle_unauthorized_message(self, message):
+        chat = message.get('chat') or {}
+        sender = message.get('from') or {}
+        chat_id = chat.get('id')
+        if not chat_id:
+            return
+
+        full_name = ' '.join(
+            part for part in (sender.get('first_name'), sender.get('last_name')) if part
+        ).strip() or chat.get('title') or 'Không rõ tên'
+        username = sender.get('username') or ''
+        preview = (message.get('text') or '').strip()[:100]
+        self.pending_strangers[str(chat_id)] = {'name': full_name, 'username': username}
+        logger.warning('Chan truy cap trai phep tu chat_id=%s (%s @%s)', chat_id, full_name, username)
+
+        now_mono = time.monotonic()
+        last_notified = self.intrusion_cooldowns.get(chat_id, 0)
+        if now_mono - last_notified < INTRUSION_ALERT_COOLDOWN_SECONDS:
+            return
+        self.intrusion_cooldowns[chat_id] = now_mono
+
+        uname_str = f' (@{html.escape(username)})' if username else ''
+        alert_text = (
+            '🛡️ <b>PHÁT HIỆN NGƯỜI LẠ TRUY CẬP BOT</b>\n\n'
+            f'• Tên: <b>{html.escape(full_name)}</b>{uname_str}\n'
+            f'• Chat ID: <code>{chat_id}</code>\n'
+            f'• Nội dung gửi: <code>{html.escape(preview or "(trống)")}</code>\n\n'
+            '<i>Bot đã tự động chặn và ẩn Menu 3 gạch với người này.</i>'
+        )
+        kb = {
+            'inline_keyboard': [[
+                {'text': '✅ Cấp phép ngay', 'callback_data': f'cb:allow:{chat_id}'},
+                {'text': '🚫 Từ chối / Bỏ qua', 'callback_data': f'cb:deny:{chat_id}'},
+            ]]
+        }
+        for admin_id in self.admin_chat_ids:
+            self.send_message(admin_id, alert_text, kb)
+
     def dispatch_command(self, chat_id, raw_text):
         text = (raw_text or '').strip()
         if not text:
@@ -575,35 +717,69 @@ class TelegramChatOpsBot:
         parts = text.split(None, 1)
         cmd = parts[0].lower().split('@')[0]
         arg = parts[1].strip() if len(parts) > 1 else ''
+        admin = self.is_admin(chat_id)
 
         with self.state_lock:
             state_copy = dict(self.state)
 
         if cmd in {'/start', '/status'}:
             snap = collect_status_snapshot()
-            self.send_message(chat_id, format_status_message(snap, state_copy), build_main_keyboard(state_copy))
+            self.send_message(chat_id, format_status_message(snap, state_copy), build_main_keyboard(state_copy, admin))
         elif cmd in {'/alert', '/alerts'}:
-            self.send_message(chat_id, format_alerts_message(), build_main_keyboard(state_copy))
+            self.send_message(chat_id, format_alerts_message(), build_main_keyboard(state_copy, admin))
         elif cmd == '/metrics':
-            self.send_message(chat_id, format_metrics_message(), build_main_keyboard(state_copy))
+            self.send_message(chat_id, format_metrics_message(), build_main_keyboard(state_copy, admin))
         elif cmd == '/health':
-            self.send_message(chat_id, format_health_message(), build_main_keyboard(state_copy))
+            self.send_message(chat_id, format_health_message(), build_main_keyboard(state_copy, admin))
         elif cmd == '/logs':
             mode = 'all' if arg.lower() == 'all' else 'errors'
-            self.send_message(chat_id, format_logs_message(mode), build_main_keyboard(state_copy))
-        elif cmd == '/report':
-            with self.state_lock:
-                reply = handle_report_command(arg, self.state, self.state_path)
-                self.last_report_monotonic = time.monotonic()
-            self.send_message(chat_id, reply)
-        elif cmd == '/quiet':
-            with self.state_lock:
-                reply = handle_quiet_command(arg, self.state, self.state_path)
-            self.send_message(chat_id, reply)
+            self.send_message(chat_id, format_logs_message(mode), build_main_keyboard(state_copy, admin))
         elif cmd == '/links':
             self.send_message(chat_id, format_links_message())
         elif cmd == '/help':
-            self.send_message(chat_id, format_help_message(state_copy))
+            self.send_message(chat_id, format_help_message(state_copy, admin))
+        elif cmd in {'/report', '/quiet', '/users', '/allow', '/revoke'}:
+            if not admin:
+                self.send_message(chat_id, '⛔ Lệnh này chỉ dành cho <b>Admin</b>.')
+                return
+            if cmd == '/report':
+                with self.state_lock:
+                    reply = handle_report_command(arg, self.state, self.state_path)
+                    self.last_report_monotonic = time.monotonic()
+                self.send_message(chat_id, reply)
+            elif cmd == '/quiet':
+                with self.state_lock:
+                    reply = handle_quiet_command(arg, self.state, self.state_path)
+                self.send_message(chat_id, reply)
+            elif cmd == '/users':
+                with self.state_lock:
+                    reply = format_users_message(self.admin_chat_ids, self.state)
+                self.send_message(chat_id, reply)
+            elif cmd == '/allow':
+                if not arg or not arg.lstrip('-').isdigit():
+                    self.send_message(chat_id, '⚠️ Dùng đúng cú pháp: <code>/allow &lt;chat_id&gt;</code> (ví dụ <code>/allow 123456789</code>).')
+                    return
+                target_id = int(arg)
+                if target_id in self.admin_chat_ids:
+                    self.send_message(chat_id, f'ℹ️ <code>{target_id}</code> đã là Admin.')
+                    return
+                info = self.pending_strangers.get(str(target_id), {})
+                self.grant_user_access(target_id, info.get('name', ''), info.get('username', ''))
+                self.send_message(chat_id, f'✅ Đã cấp quyền truy cập và bật Menu 3 gạch cho <code>{target_id}</code>.')
+                self.send_message(target_id, '✅ Bạn đã được Admin cấp quyền sử dụng <b>Giải Tích HUST SRE Bot</b>. Bấm vào Menu 3 gạch (/) hoặc gõ /status để bắt đầu.')
+            elif cmd == '/revoke':
+                if not arg or not arg.lstrip('-').isdigit():
+                    self.send_message(chat_id, '⚠️ Dùng đúng cú pháp: <code>/revoke &lt;chat_id&gt;</code>.')
+                    return
+                target_id = int(arg)
+                if target_id in self.admin_chat_ids:
+                    self.send_message(chat_id, '⛔ Không thể thu hồi quyền của chính Admin.')
+                    return
+                removed = self.revoke_user_access(target_id)
+                if removed:
+                    self.send_message(chat_id, f'🚫 Đã thu hồi quyền và xóa Menu 3 gạch của <code>{target_id}</code>.')
+                else:
+                    self.send_message(chat_id, f'ℹ️ <code>{target_id}</code> không nằm trong danh sách được cấp phép.')
         else:
             self.send_message(
                 chat_id,
@@ -616,11 +792,45 @@ class TelegramChatOpsBot:
         msg = callback.get('message') or {}
         chat_id = (msg.get('chat') or {}).get('id')
         message_id = msg.get('message_id')
-        if chat_id not in self.authorized_chat_ids:
+        if not self.is_authorized(chat_id):
             logger.warning('Tu choi callback tu chat_id la: %s', chat_id)
             return
 
+        admin = self.is_admin(chat_id)
+
+        if data.startswith('cb:allow:') or data.startswith('cb:deny:'):
+            if not admin:
+                self.answer_callback(cb_id, 'Chỉ Admin mới có quyền duyệt.')
+                return
+            action, raw_uid = data.split(':', 2)[1:]
+            if not raw_uid.lstrip('-').isdigit():
+                return
+            target_id = int(raw_uid)
+            info = self.pending_strangers.get(str(target_id), {})
+            label = html.escape(info.get('name') or str(target_id))
+            if action == 'allow':
+                self.grant_user_access(target_id, info.get('name', ''), info.get('username', ''))
+                self.answer_callback(cb_id, 'Đã cấp phép!')
+                self.edit_message(
+                    chat_id,
+                    message_id,
+                    f'✅ <b>ĐÃ CẤP PHÉP TRUY CẬP</b>\n• Người dùng: <b>{label}</b> (<code>{target_id}</code>)\n• Đã mở Menu 3 gạch cho tài khoản này. Dùng <code>/revoke {target_id}</code> bất cứ lúc nào để thu hồi.',
+                )
+                self.send_message(target_id, '✅ Admin đã duyệt quyền truy cập <b>Giải Tích HUST SRE Bot</b> cho bạn. Hãy mở Menu 3 gạch (/) hoặc gõ /status.')
+            else:
+                self.revoke_user_access(target_id)
+                self.answer_callback(cb_id, 'Đã từ chối.')
+                self.edit_message(
+                    chat_id,
+                    message_id,
+                    f'🚫 <b>ĐÃ TỪ CHỐI TRUY CẬP</b>\n• Tài khoản: <b>{label}</b> (<code>{target_id}</code>) tiếp tục bị chặn.',
+                )
+            return
+
         if data == 'cb:toggle_report':
+            if not admin:
+                self.answer_callback(cb_id, 'Chỉ Admin mới được đổi lịch báo cáo.')
+                return
             with self.state_lock:
                 cur = self.state.get('report_interval_minutes', 0)
                 self.state['report_interval_minutes'] = 0 if cur > 0 else DEFAULT_REPORT_MINUTES
@@ -630,7 +840,7 @@ class TelegramChatOpsBot:
             note = 'Đã tắt báo cáo định kỳ' if state_copy['report_interval_minutes'] == 0 else f'Đã bật báo cáo mỗi {DEFAULT_REPORT_MINUTES} phút'
             self.answer_callback(cb_id, note)
             snap = collect_status_snapshot()
-            self.edit_message(chat_id, message_id, format_status_message(snap, state_copy), build_main_keyboard(state_copy))
+            self.edit_message(chat_id, message_id, format_status_message(snap, state_copy), build_main_keyboard(state_copy, admin))
             return
 
         self.answer_callback(cb_id, 'Đang cập nhật...')
@@ -650,7 +860,7 @@ class TelegramChatOpsBot:
             text = format_logs_message('errors')
         else:
             return
-        self.edit_message(chat_id, message_id, text, build_main_keyboard(state_copy))
+        self.edit_message(chat_id, message_id, text, build_main_keyboard(state_copy, admin))
 
     def scheduler_loop(self):
         logger.info('Khoi dong bo lap lich bao cao dinh ky.')
@@ -677,18 +887,18 @@ class TelegramChatOpsBot:
             self.last_report_monotonic = time.monotonic()
             snap = collect_status_snapshot()
             msg = format_status_message(snap, state_copy, is_scheduled=True)
-            kb = build_main_keyboard(state_copy)
-            for chat_id in self.authorized_chat_ids:
-                self.send_message(chat_id, msg, kb)
-            logger.info('Da gui bao cao dinh ky (%d phut) toi %d chat_id.', interval, len(self.authorized_chat_ids))
+            kb = build_main_keyboard(state_copy, is_admin=True)
+            for admin_id in self.admin_chat_ids:
+                self.send_message(admin_id, msg, kb)
+            logger.info('Da gui bao cao dinh ky (%d phut) toi %d admin.', interval, len(self.admin_chat_ids))
 
     def run_forever(self):
-        self.register_menu_commands()
+        self.register_private_menus()
         scheduler = threading.Thread(target=self.scheduler_loop, daemon=True)
         scheduler.start()
 
         offset = 0
-        logger.info('Bat dau lang nghe lenh Telegram (Long Polling)...')
+        logger.info('Bat dau lang nghe lenh Telegram (Private RBAC Long Polling)...')
         while True:
             try:
                 res = self.api_call('getUpdates', {'timeout': 25, 'offset': offset}, timeout=35)
@@ -705,8 +915,8 @@ class TelegramChatOpsBot:
                     text = message.get('text', '')
                     if not chat_id or not text:
                         continue
-                    if chat_id not in self.authorized_chat_ids:
-                        logger.warning('Bo qua tin nhan tu chat_id khong duoc cap quyen: %s', chat_id)
+                    if not self.is_authorized(chat_id):
+                        self.handle_unauthorized_message(message)
                         continue
                     self.dispatch_command(chat_id, text)
             except Exception as exc:
@@ -719,11 +929,11 @@ def main():
     if not token:
         logger.error('Khong tim thay TELEGRAM_BOT_TOKEN hoac file %s.', TOKEN_FILE)
         sys.exit(1)
-    authorized = get_authorized_chat_ids()
-    if not authorized:
-        logger.error('Chua cau hinh AUTHORIZED_CHAT_IDS hop le.')
+    admins = get_admin_chat_ids()
+    if not admins:
+        logger.error('Chua cau hinh ADMIN_CHAT_IDS hop le.')
         sys.exit(1)
-    bot = TelegramChatOpsBot(token, authorized)
+    bot = TelegramChatOpsBot(token, admins)
     bot.run_forever()
 
 
