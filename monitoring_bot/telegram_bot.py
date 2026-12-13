@@ -898,13 +898,16 @@ class TelegramChatOpsBot:
         scheduler.start()
 
         offset = 0
+        retry_delay = 5
         logger.info('Bat dau lang nghe lenh Telegram (Private RBAC Long Polling)...')
         while True:
             try:
                 res = self.api_call('getUpdates', {'timeout': 25, 'offset': offset}, timeout=35)
                 if not res.get('ok'):
-                    time.sleep(3)
+                    time.sleep(retry_delay)
+                    retry_delay = min(retry_delay * 2, 300)
                     continue
+                retry_delay = 5
                 for update in res.get('result', []):
                     offset = max(offset, int(update.get('update_id', 0)) + 1)
                     if 'callback_query' in update:
@@ -919,9 +922,16 @@ class TelegramChatOpsBot:
                         self.handle_unauthorized_message(message)
                         continue
                     self.dispatch_command(chat_id, text)
+            except urllib.error.HTTPError as exc:
+                if exc.code in {401, 403, 429}:
+                    retry_delay = max(retry_delay, 30)
+                logger.warning('Loi HTTP polling (thu lai sau %ds): %s', retry_delay, exc)
+                time.sleep(retry_delay)
+                retry_delay = min(retry_delay * 2, 300)
             except Exception as exc:
-                logger.warning('Loi vong lap polling (thu lai sau 5s): %s', exc)
-                time.sleep(5)
+                logger.warning('Loi vong lap polling (thu lai sau %ds): %s', retry_delay, exc)
+                time.sleep(retry_delay)
+                retry_delay = min(retry_delay * 2, 60)
 
 
 def main():
