@@ -55,6 +55,17 @@
     },
     {
       "asDropdown": false,
+      "icon": "graph line",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "04 · Tổng hợp & Xu hướng",
+      "type": "link",
+      "url": "/d/giaitich-trends"
+    },
+    {
+      "asDropdown": false,
       "icon": "external link",
       "includeVars": false,
       "keepTime": false,

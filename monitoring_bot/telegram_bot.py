@@ -53,6 +53,7 @@ INTRUSION_ALERT_COOLDOWN_SECONDS = 300
 
 USER_BOT_COMMANDS = [
     {'command': 'status', 'description': 'Tổng quan trạng thái server & hiệu năng Web'},
+    {'command': 'trend', 'description': 'Tổng hợp 24 giờ & so sánh xu hướng'},
     {'command': 'alert', 'description': 'Xem cảnh báo sự cố đang kích hoạt'},
     {'command': 'metrics', 'description': 'Chỉ số nghiệp vụ SymPy, LaTeX & Top API'},
     {'command': 'health', 'description': 'Kiểm tra trực tiếp huangcalculus.me/ready'},
@@ -265,18 +266,75 @@ def format_status_message(snap, state, is_scheduled=False):
 def build_main_keyboard(state, is_admin=True):
     row1 = [
         {'text': '🔄 Làm mới', 'callback_data': 'cb:status'},
+        {'text': '📈 Xu hướng 24h', 'callback_data': 'cb:trend'},
         {'text': '🚨 Cảnh báo', 'callback_data': 'cb:alert'},
-        {'text': '📊 Nghiệp vụ', 'callback_data': 'cb:metrics'},
     ]
     row2 = [
+        {'text': '📊 Nghiệp vụ', 'callback_data': 'cb:metrics'},
         {'text': '🩺 Health', 'callback_data': 'cb:health'},
         {'text': '📝 Log lỗi', 'callback_data': 'cb:logs'},
     ]
+    rows = [row1, row2]
     if is_admin:
         interval = state.get('report_interval_minutes', 0)
         toggle_label = '🔕 Tắt báo định kỳ' if interval and interval > 0 else '🔔 Bật báo 30 phút'
-        row2.append({'text': toggle_label, 'callback_data': 'cb:toggle_report'})
-    return {'inline_keyboard': [row1, row2]}
+        rows.append([{'text': toggle_label, 'callback_data': 'cb:toggle_report'}])
+    return {'inline_keyboard': rows}
+
+
+def format_bytes_gb(num_bytes):
+    if num_bytes is None:
+        return 'N/A'
+    return f'{num_bytes / (1024 ** 3):.1f} GB'
+
+
+def collect_trend_snapshot():
+    return {
+        'req_24h': prom_query_scalar('sum(increase(flask_http_request_total{job="giaitich_app"}[24h])) or vector(0)', 0.0),
+        'req_prev_24h': prom_query_scalar('sum(increase(flask_http_request_total{job="giaitich_app"}[24h] offset 24h)) or vector(0)', 0.0),
+        'err5xx_24h': prom_query_scalar('sum(increase(flask_http_request_total{job="giaitich_app",status=~"5.."}[24h])) or vector(0)', 0.0),
+        'exams_24h': prom_query_scalar('sum(increase(giaitich_exams_generated_total[24h])) or vector(0)', 0.0),
+        'pdfs_24h': prom_query_scalar('sum(increase(giaitich_worker_pdf_compilations_total[24h])) or vector(0)', 0.0),
+        'cpu_avg_24h': prom_query_scalar('avg_over_time((100 - (avg(rate(node_cpu_seconds_total{job="giaitich_node_exporter",mode="idle"}[5m])) * 100))[24h:5m])'),
+        'cpu_max_24h': prom_query_scalar('max_over_time((100 - (avg(rate(node_cpu_seconds_total{job="giaitich_node_exporter",mode="idle"}[5m])) * 100))[24h:5m])'),
+        'ram_avg_24h': prom_query_scalar('avg_over_time(((1 - (node_memory_MemAvailable_bytes{job="giaitich_node_exporter"} / node_memory_MemTotal_bytes{job="giaitich_node_exporter"})) * 100)[24h:5m])'),
+        'ram_max_24h': prom_query_scalar('max_over_time(((1 - (node_memory_MemAvailable_bytes{job="giaitich_node_exporter"} / node_memory_MemTotal_bytes{job="giaitich_node_exporter"})) * 100)[24h:5m])'),
+        'disk_pred_7d': prom_query_scalar('clamp_min(predict_linear(node_filesystem_avail_bytes{job="giaitich_node_exporter",mountpoint="/",fstype!="tmpfs"}[6h], 7*86400), 0)'),
+    }
+
+
+def format_trend_message(snap):
+    ts = now_local().strftime('%H:%M:%S %d/%m/%Y')
+    req_24h = int(round(snap.get('req_24h') or 0))
+    req_prev = int(round(snap.get('req_prev_24h') or 0))
+    err5xx = int(round(snap.get('err5xx_24h') or 0))
+    slo_24h = (1.0 - (err5xx / max(req_24h, 1))) * 100.0
+    if req_prev > 0:
+        delta_pct = ((req_24h - req_prev) / req_prev) * 100.0
+        arrow = '📈' if delta_pct > 5 else '📉' if delta_pct < -5 else '➖'
+        delta_str = f'{arrow} {delta_pct:+.1f}% so với 24h trước'
+    else:
+        delta_str = 'Chưa đủ dữ liệu 48h để so sánh'
+
+    cpu_avg = f"{snap['cpu_avg_24h']:.1f}%" if snap.get('cpu_avg_24h') is not None else 'N/A'
+    cpu_max = f"{snap['cpu_max_24h']:.1f}%" if snap.get('cpu_max_24h') is not None else 'N/A'
+    ram_avg = f"{snap['ram_avg_24h']:.1f}%" if snap.get('ram_avg_24h') is not None else 'N/A'
+    ram_max = f"{snap['ram_max_24h']:.1f}%" if snap.get('ram_max_24h') is not None else 'N/A'
+
+    return (
+        '📈 <b>TỔNG HỢP 24 GIỜ & XU HƯỚNG — GIẢI TÍCH HUST</b>\n'
+        f'🕒 <i>{ts} (GMT+7)</i>\n\n'
+        f'<b>1. Lưu lượng & Độ tin cậy (24h)</b>\n'
+        f'• Tổng Request: <b>{req_24h:,}</b> ({delta_str})\n'
+        f'• Lỗi máy chủ 5xx: <b>{err5xx}</b> · SLO 24h: <b>{slo_24h:.2f}%</b>\n\n'
+        f'<b>2. Nghiệp vụ tích lũy (24h)</b>\n'
+        f'• Đề SymPy đã sinh: <b>{int(round(snap.get("exams_24h") or 0))}</b>\n'
+        f'• Lượt biên dịch PDF Worker: <b>{int(round(snap.get("pdfs_24h") or 0))}</b>\n\n'
+        f'<b>3. Xu hướng Tài nguyên & Dự báo</b>\n'
+        f'• CPU 24h: TB <b>{cpu_avg}</b> · Đỉnh <b>{cpu_max}</b>\n'
+        f'• RAM 24h: TB <b>{ram_avg}</b> · Đỉnh <b>{ram_max}</b>\n'
+        f'• Dự báo ổ đĩa trống sau 7 ngày: <b>{format_bytes_gb(snap.get("disk_pred_7d"))}</b>'
+    )
 
 
 def format_alerts_message():
@@ -439,6 +497,7 @@ def format_links_message():
         f'• 📊 <b>Grafana 01 — Trung tâm Giám sát:</b> {html.escape(GRAFANA_URL)}/d/giaitich-overview\n'
         f'• 🖥️ <b>Grafana 02 — Hạ tầng & Tiến trình:</b> {html.escape(GRAFANA_URL)}/d/giaitich-infra\n'
         f'• 🛡️ <b>Grafana 03 — Nhật ký & Bảo mật:</b> {html.escape(GRAFANA_URL)}/d/giaitich-logs-security\n'
+        f'• 📈 <b>Grafana 04 — Tổng hợp & Xu hướng:</b> {html.escape(GRAFANA_URL)}/d/giaitich-trends\n'
         f'• 🚀 <b>GitHub Actions DevSecOps:</b> {html.escape(GITHUB_ACTIONS_URL)}'
     )
 
@@ -467,6 +526,7 @@ def format_help_message(state, is_admin=True):
         '🤖 <b>GIẢI TÍCH HUST — CHATOPS SRE BOT</b>\n',
         '<b>Lệnh giám sát:</b>',
         '• /status — Tổng quan server, SLO, CPU/RAM/Ổ đĩa, P95',
+        '• /trend — Tổng hợp 24 giờ, so sánh hôm qua & dự báo ổ đĩa',
         '• /alert — Xem danh sách cảnh báo đang kích hoạt',
         '• /metrics — Số đề SymPy, PDF Worker, bài nộp & Top API',
         '• /health — Kiểm tra trực tiếp <code>huangcalculus.me/ready</code>',
@@ -725,6 +785,9 @@ class TelegramChatOpsBot:
         if cmd in {'/start', '/status'}:
             snap = collect_status_snapshot()
             self.send_message(chat_id, format_status_message(snap, state_copy), build_main_keyboard(state_copy, admin))
+        elif cmd in {'/trend', '/summary'}:
+            snap = collect_trend_snapshot()
+            self.send_message(chat_id, format_trend_message(snap), build_main_keyboard(state_copy, admin))
         elif cmd in {'/alert', '/alerts'}:
             self.send_message(chat_id, format_alerts_message(), build_main_keyboard(state_copy, admin))
         elif cmd == '/metrics':
@@ -850,6 +913,9 @@ class TelegramChatOpsBot:
         if data == 'cb:status':
             snap = collect_status_snapshot()
             text = format_status_message(snap, state_copy)
+        elif data == 'cb:trend':
+            snap = collect_trend_snapshot()
+            text = format_trend_message(snap)
         elif data == 'cb:alert':
             text = format_alerts_message()
         elif data == 'cb:metrics':

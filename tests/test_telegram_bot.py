@@ -10,7 +10,7 @@ def test_bot_commands_menu_separation():
     user_cmds = [item['command'] for item in bot_module.USER_BOT_COMMANDS]
     admin_cmds = [item['command'] for item in bot_module.ADMIN_BOT_COMMANDS]
 
-    for cmd in ('status', 'alert', 'metrics', 'health', 'logs', 'links', 'help'):
+    for cmd in ('status', 'trend', 'alert', 'metrics', 'health', 'logs', 'links', 'help'):
         assert cmd in user_cmds
         assert cmd in admin_cmds
 
@@ -135,5 +135,26 @@ def test_format_status_message_and_inline_keyboard():
 
     admin_kb = bot_module.build_main_keyboard(state, is_admin=True)
     guest_kb = bot_module.build_main_keyboard(state, is_admin=False)
+    assert 'cb:trend' in str(admin_kb)
     assert 'cb:toggle_report' in str(admin_kb)
     assert 'cb:toggle_report' not in str(guest_kb)
+
+
+def test_format_trend_message_computes_delta_and_forecast():
+    snap = {
+        'req_24h': 1200,
+        'req_prev_24h': 1000,
+        'err5xx_24h': 0,
+        'exams_24h': 35,
+        'pdfs_24h': 18,
+        'cpu_avg_24h': 12.5,
+        'cpu_max_24h': 58.2,
+        'ram_avg_24h': 54.0,
+        'ram_max_24h': 69.5,
+        'disk_pred_7d': 15 * (1024 ** 3),
+    }
+    msg = bot_module.format_trend_message(snap)
+    assert 'TỔNG HỢP 24 GIỜ & XU HƯỚNG' in msg
+    assert '+20.0%' in msg
+    assert '100.00%' in msg
+    assert '15.0 GB' in msg
