@@ -216,13 +216,13 @@ def test_redis_rate_limit_enforces_429_on_login(client, monkeypatch):
     monkeypatch.setattr(app_module, 'get_redis_client', lambda: FakeRedis())
 
     with client.session_transaction() as sess:
-        sess['_csrf_token'] = 'test-csrf-token'
+        sess['_csrf_token'] = 'pytest-csrf-token'
 
     statuses = []
     for _ in range(6):
         resp = client.post(
             '/login',
-            data={'username': 'redis_rl_test', 'password': 'wrong', '_csrf_token': 'test-csrf-token'},
+            data={'username': 'redis_rl_test', 'password': 'wrong', '_csrf_token': 'pytest-csrf-token'},
             headers=csrf_headers(),
         )
         statuses.append(resp.status_code)
