@@ -748,8 +748,8 @@ class TelegramChatOpsBot:
         logger.warning('Chan truy cap trai phep tu chat_id=%s (%s @%s)', chat_id, full_name, username)
 
         now_mono = time.monotonic()
-        last_notified = self.intrusion_cooldowns.get(chat_id, 0)
-        if now_mono - last_notified < INTRUSION_ALERT_COOLDOWN_SECONDS:
+        last_notified = self.intrusion_cooldowns.get(chat_id)
+        if last_notified is not None and (now_mono - last_notified) < INTRUSION_ALERT_COOLDOWN_SECONDS:
             return
         self.intrusion_cooldowns[chat_id] = now_mono
 
