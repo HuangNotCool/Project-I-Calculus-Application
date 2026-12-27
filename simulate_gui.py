@@ -17,7 +17,7 @@ import webbrowser
 
 import simulate
 
-GRAFANA_URL = 'http://70.153.72.17:3000'
+GRAFANA_URL = 'http://monitor.huangcalculus.me:3000'
 LOCAL_URL = 'http://127.0.0.1:5000'
 
 
@@ -39,8 +39,8 @@ class SimulatorGUI:
     def __init__(self, root):
         self.root = root
         self.root.title('Giải Tích HUST — Công cụ Kiểm thử & Benchmark Observability')
-        self.root.geometry('940x700')
-        self.root.minsize(820, 620)
+        self.root.geometry('980x780')
+        self.root.minsize(840, 680)
         self.root.configure(bg='#f1f5f9')
 
         self.log_queue = queue.Queue()
@@ -50,6 +50,7 @@ class SimulatorGUI:
         sys.stderr = QueueWriter(self.log_queue)
 
         self.collector = simulate.MetricsCollector()
+        self.last_scenario_results = []
         self.trigger = None
         self.trigger_url = None
         self.is_busy = False
@@ -127,7 +128,7 @@ class SimulatorGUI:
         ttk.Label(left_hdr, text='Giải Tích HUST — Load & Observability Simulator', style='Title.TLabel').pack(anchor='w')
         ttk.Label(
             left_hdr,
-            text='Sinh dữ liệu thật (SymPy, LaTeX Worker, Redis Feature Flags, HTTP Traffic) • Chạy nhẹ trên Windows',
+            text='Công cụ sinh dữ liệu Test',
             style='Sub.TLabel',
         ).pack(anchor='w', pady=(2, 0))
 
@@ -189,7 +190,7 @@ class SimulatorGUI:
         # 3. Action Buttons Grid
         actions_frame = tk.LabelFrame(
             main,
-            text=' Thao tác kiểm thử nhanh (1-Click) ',
+            text=' Các thao tác kiểm thử ',
             bg='#ffffff',
             fg='#1e293b',
             font=('Segoe UI', 9, 'bold'),
@@ -216,10 +217,46 @@ class SimulatorGUI:
             b = self._make_btn(actions_frame, text, cmd, bg=bg, active_bg=active_bg)
             b.grid(row=r, column=c, sticky='nsew', padx=4, pady=4)
 
+        # 3b. Real-world SRE Scenarios Grid
+        sre_frame = tk.LabelFrame(
+            main,
+            text=' Bộ 6 kịch bản kiểm thử thực chiến (SRE Scenarios · PASS/FAIL) ',
+            bg='#ffffff',
+            fg='#1e293b',
+            font=('Segoe UI', 9, 'bold'),
+            padx=10,
+            pady=8,
+            relief='groove',
+        )
+        sre_frame.pack(fill='x', pady=(0, 10))
+        for col in range(4):
+            sre_frame.columnconfigure(col, weight=1, uniform='srebtn')
+
+        sre_specs = [
+            ('1. Smoke Verify\n(Probes + Headers)', lambda: self._act_scenario('smoke-verify', '1. Smoke Verify'), '#0f766e', '#115e59', 0, 0),
+            ('2. E2E Classroom\n(GV -> SV -> Điểm)', lambda: self._act_scenario('e2e-classroom', '2. E2E Classroom'), '#1d4ed8', '#1e40af', 0, 1),
+            ('3. Exam Rush\n(Giờ cao điểm)', lambda: self._act_scenario('exam-rush', '3. Exam Rush'), '#7e22ce', '#6b21a8', 0, 2),
+            ('4. Ramp-Up\n(Tải 2 -> 5 -> 8)', lambda: self._act_scenario('ramp-up', '4. Ramp-Up'), '#b45309', '#92400e', 0, 3),
+            ('5. Maintenance Flags\n(PDF 503 / TEX 200)', lambda: self._act_scenario('maintenance-flags', '5. Maintenance Flags'), '#c2410c', '#9a3412', 1, 0),
+            ('6. Security Probe\n(RCE/LaTeX/429/403)', lambda: self._act_scenario('security-probe', '6. Security Probe'), '#be123c', '#9f1239', 1, 1),
+        ]
+        for text, cmd, bg, active_bg, r, c in sre_specs:
+            b = self._make_btn(sre_frame, text, cmd, bg=bg, active_bg=active_bg)
+            b.grid(row=r, column=c, sticky='nsew', padx=4, pady=3)
+
+        run_all_btn = self._make_btn(
+            sre_frame,
+            '▶ CHẠY TOÀN BỘ 6 KỊCH BẢN SRE (ĐÁNH GIÁ SLA PASS/FAIL)',
+            lambda: self._act_scenario('all-scenarios', 'Bộ 6 kịch bản SRE'),
+            bg='#15803d',
+            active_bg='#166534',
+        )
+        run_all_btn.grid(row=1, column=2, columnspan=2, sticky='nsew', padx=4, pady=3)
+
         # 4. Concurrent Load Test Bar
         load_frame = tk.LabelFrame(
             main,
-            text=' Giả lập tải đa luồng (Concurrent Load Test) ',
+            text=' Giả lập tải đa luồng ',
             bg='#ffffff',
             fg='#1e293b',
             font=('Segoe UI', 9, 'bold'),
@@ -405,6 +442,28 @@ class SimulatorGUI:
     def _act_demo(self):
         self._run_async('Demo Toàn Diện', lambda t: simulate.run_demo_suite(t))
 
+    def _act_scenario(self, scenario_name, label):
+        try:
+            workers = max(2, min(int(self.workers_var.get()), 12))
+            duration = max(8, min(int(self.duration_var.get()), 120))
+        except (TypeError, ValueError, tk.TclError):
+            workers, duration = 4, 20
+        include_pdf = bool(self.include_pdf_var.get())
+
+        def task(t):
+            results = t.run_scenario(
+                scenario_name,
+                workers=workers,
+                duration_seconds=min(duration, 25),
+                stage_duration=10,
+                include_pdf=include_pdf,
+                stop_event=self.stop_event,
+            )
+            self.last_scenario_results = [r.to_dict() for r in results]
+            simulate.print_scenario_matrix(results, t.base_url)
+
+        self._run_async(label, task)
+
     def _act_load_test(self):
         try:
             workers = max(1, min(int(self.workers_var.get()), 12))
@@ -455,6 +514,8 @@ class SimulatorGUI:
         if summary['total_requests'] == 0:
             messagebox.showinfo('Chưa có dữ liệu', 'Hãy chạy ít nhất 1 tác vụ kiểm thử trước khi xuất JSON.')
             return
+        if self.last_scenario_results:
+            summary['scenarios'] = list(self.last_scenario_results)
         path = filedialog.asksaveasfilename(
             title='Lưu báo cáo Benchmark JSON',
             defaultextension='.json',
