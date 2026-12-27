@@ -773,6 +773,8 @@ def rate_limit(limit, window_seconds, key_prefix):
 
             redis_client = get_redis_client()
             if redis_client is not None:
+                redis_checked = False
+                redis_retry_after = None
                 try:
                     redis_key = f'giaitich:ratelimit:{key}'
                     now_ts = time.time()
@@ -785,22 +787,27 @@ def rate_limit(limit, window_seconds, key_prefix):
                     if current_count >= limit:
                         oldest = redis_client.zrange(redis_key, 0, 0, withscores=True)
                         oldest_ts = oldest[0][1] if oldest else now_ts
-                        retry_after = max(1, int(window_seconds - (now_ts - oldest_ts)))
+                        redis_retry_after = max(1, int(window_seconds - (now_ts - oldest_ts)))
+                    else:
+                        member = f'{now_ts}:{secrets.token_hex(4)}'
+                        pipe = redis_client.pipeline()
+                        pipe.zadd(redis_key, {member: now_ts})
+                        pipe.expire(redis_key, window_seconds + 5)
+                        pipe.execute()
+                    redis_checked = True
+                except Exception as exc:
+                    app.logger.warning(f'Redis rate-limit fallback to memory: {exc}')
+
+                if redis_checked:
+                    if redis_retry_after is not None:
                         response = security_error(
-                            f'Bạn thao tác quá nhanh. Vui lòng thử lại sau {retry_after} giây.',
+                            f'Bạn thao tác quá nhanh. Vui lòng thử lại sau {redis_retry_after} giây.',
                             429,
                         )
                         if isinstance(response, tuple):
-                            response[0].headers['Retry-After'] = str(retry_after)
+                            response[0].headers['Retry-After'] = str(redis_retry_after)
                         return response
-                    member = f'{now_ts}:{secrets.token_hex(4)}'
-                    pipe = redis_client.pipeline()
-                    pipe.zadd(redis_key, {member: now_ts})
-                    pipe.expire(redis_key, window_seconds + 5)
-                    pipe.execute()
                     return func(*args, **kwargs)
-                except Exception as exc:
-                    app.logger.warning(f'Redis rate-limit fallback to memory: {exc}')
 
             now = time.monotonic()
             cutoff = now - window_seconds

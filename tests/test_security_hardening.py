@@ -161,3 +161,71 @@ def test_get_client_ip_prefers_cloudflare_header(app):
     """Ensure rate limiter client IP resolves CF-Connecting-IP behind Cloudflare."""
     with app.test_request_context('/', headers={'CF-Connecting-IP': '203.0.113.42'}):
         assert app_module.get_client_ip() == '203.0.113.42'
+
+
+def test_redis_rate_limit_enforces_429_on_login(client, monkeypatch):
+    """Regression test: Redis rate limiter must propagate HTTP 429 instead of catching TooManyRequests."""
+    from tests.conftest import csrf_headers
+
+    store = {}
+
+    class FakePipe:
+        def __init__(self):
+            self.ops = []
+
+        def zremrangebyscore(self, key, min_s, max_s):
+            self.ops.append(('zrem', key, min_s, max_s))
+            return self
+
+        def zcard(self, key):
+            self.ops.append(('zcard', key))
+            return self
+
+        def zadd(self, key, mapping):
+            self.ops.append(('zadd', key, mapping))
+            return self
+
+        def expire(self, key, ttl):
+            self.ops.append(('expire', key, ttl))
+            return self
+
+        def execute(self):
+            out = []
+            for op in self.ops:
+                if op[0] == 'zrem':
+                    bucket = store.get(op[1], {})
+                    store[op[1]] = {m: s for m, s in bucket.items() if s > op[3]}
+                    out.append(0)
+                elif op[0] == 'zcard':
+                    out.append(len(store.get(op[1], {})))
+                elif op[0] == 'zadd':
+                    store.setdefault(op[1], {}).update(op[2])
+                    out.append(len(op[2]))
+                elif op[0] == 'expire':
+                    out.append(True)
+            return out
+
+    class FakeRedis:
+        def pipeline(self):
+            return FakePipe()
+
+        def zrange(self, key, start, end, withscores=False):
+            items = sorted(store.get(key, {}).items(), key=lambda kv: kv[1])
+            return items[start:end + 1] if withscores else [k for k, _ in items[start:end + 1]]
+
+    monkeypatch.setattr(app_module, 'get_redis_client', lambda: FakeRedis())
+
+    with client.session_transaction() as sess:
+        sess['_csrf_token'] = 'test-csrf-token'
+
+    statuses = []
+    for _ in range(6):
+        resp = client.post(
+            '/login',
+            data={'username': 'redis_rl_test', 'password': 'wrong', '_csrf_token': 'test-csrf-token'},
+            headers=csrf_headers(),
+        )
+        statuses.append(resp.status_code)
+
+    assert statuses[:5] == [302, 302, 302, 302, 302]
+    assert statuses[5] == 429
